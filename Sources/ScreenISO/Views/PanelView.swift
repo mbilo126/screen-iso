@@ -370,13 +370,12 @@ private struct LockSection: View {
             if status.screenSaverInstalled {
                 installedSaver
             } else {
-                Text("Il salvaschermo ScreenISO non è installato.")
+                Text("I salvaschermi di ScreenISO non sono installati: sceglierne uno li installa.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                Button("Installa salvaschermo") {
-                    Task { await model.installScreenSaver() }
-                }
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            Button(Labels.chooseSaverTitle) { model.openSaverPicker() }
         }
         .disabled(model.isBusy)
     }
@@ -386,22 +385,15 @@ private struct LockSection: View {
         if model.saverNeedsUpdate {
             NoticeLine(
                 kind: .warning,
-                text: "Il salvaschermo installato è diverso da quello incluso in questa versione dell'app."
+                text:
+                    "I salvaschermi installati sono diversi da quelli inclusi in questa versione dell'app, o ne manca uno."
             )
-            Button("Aggiorna salvaschermo") {
+            Button("Aggiorna salvaschermi") {
                 Task { await model.updateScreenSaver() }
             }
         }
         if !status.screenSaverSelected {
-            NoticeLine(
-                kind: .warning,
-                text:
-                    "È selezionato un altro salvaschermo: il pulsante Salvaschermo mostrerà quello. "
-                    + model.screenSaverSettingsPane.selectionHint
-            )
-            Button(model.screenSaverSettingsPane.openButtonTitle) {
-                model.openScreenSaverSettings()
-            }
+            NoticeLine(kind: .warning, text: Labels.saverNotSelectedNotice)
         }
     }
 }

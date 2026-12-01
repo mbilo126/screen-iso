@@ -24,6 +24,9 @@ struct LabelsTests {
 @Suite("Screen saver installer")
 @MainActor
 struct ScreenSaverInstallerTests {
+    static let names = SystemStatusReader.screenSaverNames
+
+    @MainActor
     final class Sandbox {
         let root: URL
 
@@ -33,20 +36,24 @@ struct ScreenSaverInstallerTests {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         }
 
-        func fakeBundle(withSaver: Bool) throws -> Bundle {
+        func fakeBundle(withSavers savers: [String] = SystemStatusReader.screenSaverNames) throws -> Bundle {
             let bundleURL = root.appendingPathComponent("Fake.bundle", isDirectory: true)
             let resources = bundleURL.appendingPathComponent("Contents/Resources", isDirectory: true)
             try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
-            if withSaver {
-                let saver = resources.appendingPathComponent("ScreenISOSaver.saver/Contents", isDirectory: true)
+            for name in savers {
+                let saver = resources.appendingPathComponent("\(name).saver/Contents", isDirectory: true)
                 try FileManager.default.createDirectory(at: saver, withIntermediateDirectories: true)
-                try Data("plist".utf8).write(to: saver.appendingPathComponent("Info.plist"))
+                try Data("plist of \(name)".utf8).write(to: saver.appendingPathComponent("Info.plist"))
             }
             return try #require(Bundle(url: bundleURL))
         }
 
-        var destination: URL {
-            root.appendingPathComponent("Screen Savers/ScreenISOSaver.saver", isDirectory: true)
+        var folder: URL {
+            root.appendingPathComponent("Screen Savers", isDirectory: true)
+        }
+
+        func installer(_ bundle: Bundle, runner: any CommandRunning) -> ScreenSaverInstaller {
+            ScreenSaverInstaller(bundle: bundle, folder: folder, runner: runner)
         }
 
         func cleanUp() {
@@ -72,67 +79,98 @@ struct ScreenSaverInstallerTests {
         }
     }
 
-    @Test("a first install copies the bundled saver and leaves the host alone")
+    @Test("the app installs the Truchet and the Clawd saver")
+    func names() {
+        #expect(Self.names == ["ScreenISOSaver", "ScreenISOClawd"])
+    }
+
+    @Test("a first install copies every bundled saver and leaves the host alone")
     func installs() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanUp() }
         let runner = RecordingRunner()
-        let installer = ScreenSaverInstaller(
-            bundle: try sandbox.fakeBundle(withSaver: true),
-            destination: sandbox.destination,
-            runner: runner
-        )
+        let installer = sandbox.installer(try sandbox.fakeBundle(), runner: runner)
 
         try await installer.install()
 
-        let copied = sandbox.destination.appendingPathComponent("Contents/Info.plist")
-        #expect(FileManager.default.fileExists(atPath: copied.path))
+        for name in Self.names {
+            let copied = installer.destination(name).appendingPathComponent("Contents/Info.plist")
+            #expect(try Data(contentsOf: copied) == Data("plist of \(name)".utf8))
+        }
         #expect(try installer.isInstalledCopyCurrent())
         #expect(await runner.commands.isEmpty)
         #expect(try stagedCopies(in: sandbox).isEmpty)
     }
 
-    @Test("a bundle without the saver fails with saver_resource_missing")
+    @Test("a bundle without the savers fails with saver_resource_missing")
     func missingResource() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanUp() }
-        let installer = ScreenSaverInstaller(
-            bundle: try sandbox.fakeBundle(withSaver: false),
-            destination: sandbox.destination,
-            runner: RecordingRunner()
-        )
+        let installer = sandbox.installer(try sandbox.fakeBundle(withSavers: []), runner: RecordingRunner())
 
-        await #expect(throws: AppError.saverResourceMissing) {
+        await #expect(throws: AppError.saverResourceMissing(name: "ScreenISOSaver.saver")) {
             try await installer.install()
         }
-        #expect(throws: AppError.saverResourceMissing) {
+        #expect(throws: AppError.saverResourceMissing(name: "ScreenISOSaver.saver")) {
             try installer.isInstalledCopyCurrent()
         }
     }
 
-    @Test("an older installed copy is detected, replaced, and the host is restarted")
+    @Test("a missing saver fails before anything is copied")
+    func partialBundle() async throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanUp() }
+        let installer = sandbox.installer(
+            try sandbox.fakeBundle(withSavers: ["ScreenISOSaver"]), runner: RecordingRunner())
+
+        await #expect(throws: AppError.saverResourceMissing(name: "ScreenISOClawd.saver")) {
+            try await installer.install()
+        }
+        #expect(!FileManager.default.fileExists(atPath: installer.destination("ScreenISOSaver").path))
+    }
+
+    @Test("an older installed copy is detected, replaced, and the host is restarted once")
     func updatesExistingCopy() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanUp() }
         let runner = RecordingRunner()
-        let bundle = try sandbox.fakeBundle(withSaver: true)
-        let installer = ScreenSaverInstaller(bundle: bundle, destination: sandbox.destination, runner: runner)
+        let bundle = try sandbox.fakeBundle()
+        let installer = sandbox.installer(bundle, runner: runner)
         try await installer.install()
 
-        let bundledPlist = try #require(bundle.url(forResource: "ScreenISOSaver", withExtension: "saver"))
+        let bundledPlist = try #require(bundle.url(forResource: "ScreenISOClawd", withExtension: "saver"))
             .appendingPathComponent("Contents/Info.plist")
         try Data("newer plist".utf8).write(to: bundledPlist)
         #expect(try installer.isInstalledCopyCurrent() == false)
 
         try await installer.install()
 
-        let installedPlist = sandbox.destination.appendingPathComponent("Contents/Info.plist")
+        let installedPlist = installer.destination("ScreenISOClawd").appendingPathComponent("Contents/Info.plist")
         #expect(try Data(contentsOf: installedPlist) == Data("newer plist".utf8))
         #expect(try installer.isInstalledCopyCurrent())
         #expect(
             await runner.commands == [["/usr/bin/pkill"] + ScreenSaverInstaller.hostReloadArguments()]
         )
         #expect(try stagedCopies(in: sandbox).isEmpty)
+    }
+
+    @Test("an install from an older app, with the Truchet saver only, is not current and the update adds Clawd")
+    func addsMissingSaver() async throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanUp() }
+        let runner = RecordingRunner()
+        let installer = sandbox.installer(try sandbox.fakeBundle(), runner: runner)
+        try await sandbox.installer(try sandbox.fakeBundle(withSavers: ["ScreenISOSaver"]), runner: runner)
+            .install()
+        let clawd = installer.destination("ScreenISOClawd")
+        try FileManager.default.removeItem(at: clawd)
+        #expect(try installer.isInstalledCopyCurrent() == false)
+
+        try await installer.install()
+
+        #expect(FileManager.default.fileExists(atPath: clawd.appendingPathComponent("Contents/Info.plist").path))
+        #expect(try installer.isInstalledCopyCurrent())
+        #expect(await runner.commands.count == 1)
     }
 
     @Test("the host is matched by exact name and limited to the current user")
@@ -144,22 +182,18 @@ struct ScreenSaverInstallerTests {
     func hostReloadExitCodes() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanUp() }
-        let bundle = try sandbox.fakeBundle(withSaver: true)
+        let bundle = try sandbox.fakeBundle()
 
-        try await ScreenSaverInstaller(
-            bundle: bundle, destination: sandbox.destination, runner: RecordingRunner(exitCode: 1)
-        ).reloadHost()
+        try await sandbox.installer(bundle, runner: RecordingRunner(exitCode: 1)).reloadHost()
 
         await #expect(throws: AppError.saverHostReloadFailed(message: "denied")) {
-            try await ScreenSaverInstaller(
-                bundle: bundle, destination: sandbox.destination, runner: RecordingRunner(exitCode: 3, stderr: "denied")
-            ).reloadHost()
+            try await sandbox.installer(bundle, runner: RecordingRunner(exitCode: 3, stderr: "denied")).reloadHost()
         }
     }
 
     private func stagedCopies(in sandbox: Sandbox) throws -> [String] {
         try FileManager.default
-            .contentsOfDirectory(atPath: sandbox.destination.deletingLastPathComponent().path)
+            .contentsOfDirectory(atPath: sandbox.folder.path)
             .filter { $0.hasPrefix(".") }
     }
 }

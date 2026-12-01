@@ -16,6 +16,8 @@ struct ErrorMessagesTests {
         .sudoersRemovalFailed(stderr: "busy"),
         .lockSymbolUnavailable(detail: "symbol not found"),
         .screenSaverLaunchFailed(message: "no app"),
+        .screenSaverStoreUnrecognized(detail: "no screen saver entry"),
+        .screenSaverSelectionNotApplied,
         .sessionInfoUnavailable,
         .powerAssertionCreateFailed(kind: .preventSystemSleep, ioReturn: -1),
         .powerAssertionReleaseFailed(kind: .preventDiskIdle, ioReturn: -1),
@@ -30,7 +32,7 @@ struct ErrorMessagesTests {
     ]
 
     static let appErrors: [AppError] = [
-        .saverResourceMissing,
+        .saverResourceMissing(name: "ScreenISOClawd.saver"),
         .saverInstallFailed(message: "exists"),
         .saverHostReloadFailed(message: "pkill: failed"),
         .settingsOpenFailed(url: ScreenSaverSettingsPane.wallpaper.url),
@@ -82,7 +84,9 @@ struct ErrorMessagesTests {
     func displayedError() {
         struct Foreign: Error {}
         #expect(DisplayedError(ScreenISOError.sudoRuleMissing).code == "sudo_rule_missing")
-        #expect(DisplayedError(AppError.saverResourceMissing as any Error).code == "saver_resource_missing")
+        #expect(
+            DisplayedError(AppError.saverResourceMissing(name: "ScreenISOSaver.saver") as any Error).code
+                == "saver_resource_missing")
         #expect(DisplayedError(Foreign()).code == "unexpected_error")
     }
 

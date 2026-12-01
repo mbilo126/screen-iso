@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Builds build/ScreenISO.app: release binary, Info.plist, the icon, the screen saver from Saver/build.sh,
-# ad-hoc signature.
+# Builds build/ScreenISO.app: release binary, Info.plist, the icon, the two screen savers from Saver/build.sh with
+# their preview videos, ad-hoc signature.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP="${ROOT}/build/ScreenISO.app"
 CONTENTS="${APP}/Contents"
-SAVER_NAME="ScreenISOSaver.saver"
-SAVER_SOURCE="${ROOT}/Saver/build/${SAVER_NAME}"
+SAVER_NAMES=(ScreenISOSaver.saver ScreenISOClawd.saver)
+SAVER_BUILD_DIR="${ROOT}/Saver/build"
 ICON_SOURCE="${ROOT}/Resources/AppIcon.icns"
+PREVIEW_DIR="${ROOT}/Resources/Previews"
 
 fail() {
     echo "error: $*" >&2
@@ -29,7 +30,9 @@ BINARY="${BIN_DIR}/ScreenISO"
 
 step "Saver/build.sh"
 "${ROOT}/Saver/build.sh" || fail "Saver/build.sh failed"
-[[ -d "${SAVER_SOURCE}" ]] || fail "screen saver bundle not found at ${SAVER_SOURCE}"
+for saver in "${SAVER_NAMES[@]}"; do
+    [[ -d "${SAVER_BUILD_DIR}/${saver}" ]] || fail "screen saver bundle not found at ${SAVER_BUILD_DIR}/${saver}"
+done
 
 step "assemble ${APP}"
 rm -rf "${APP}"
@@ -40,10 +43,18 @@ plutil -lint "${CONTENTS}/Info.plist" >/dev/null || fail "invalid Info.plist"
 printf 'APPL????' > "${CONTENTS}/PkgInfo"
 [[ -f "${ICON_SOURCE}" ]] || fail "icon not found at ${ICON_SOURCE}: run make icon"
 cp "${ICON_SOURCE}" "${CONTENTS}/Resources/AppIcon.icns"
-ditto "${SAVER_SOURCE}" "${CONTENTS}/Resources/${SAVER_NAME}"
+for saver in "${SAVER_NAMES[@]}"; do
+    ditto "${SAVER_BUILD_DIR}/${saver}" "${CONTENTS}/Resources/${saver}"
+    preview="${saver%.saver}.mp4"
+    [[ -f "${PREVIEW_DIR}/${preview}" ]] || fail "${PREVIEW_DIR}/${preview} not found: run make previews"
+    install -d "${CONTENTS}/Resources/Previews"
+    install -m 644 "${PREVIEW_DIR}/${preview}" "${CONTENTS}/Resources/Previews/${preview}"
+done
 
-step "codesign (ad-hoc): nested saver first, then the app"
-codesign --force --sign - --timestamp=none "${CONTENTS}/Resources/${SAVER_NAME}"
+step "codesign (ad-hoc): nested savers first, then the app"
+for saver in "${SAVER_NAMES[@]}"; do
+    codesign --force --sign - --timestamp=none "${CONTENTS}/Resources/${saver}"
+done
 codesign --force --sign - --timestamp=none --identifier it.yellowtech.screeniso "${APP}"
 codesign --verify --deep --strict "${APP}" || fail "codesign verification failed"
 

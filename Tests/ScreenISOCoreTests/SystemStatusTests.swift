@@ -21,7 +21,7 @@ struct SystemStatusTests {
             lidSleep: FakeLidSleep(sleepDisabled: true, sudoRuleActive: false),
             screenLock: FakeScreenLock(),
             biometry: FakeBiometry(available: true),
-            screenSaverURL: saver,
+            screenSaverURLs: [saver],
             sudoersRuleURL: sudoersRule,
             wallpaperStoreURL: try wallpaperStore(in: directory, mentioning: saver.path)
         )
@@ -55,7 +55,7 @@ struct SystemStatusTests {
             lidSleep: FakeLidSleep(),
             screenLock: screenLock,
             biometry: FakeBiometry(available: false),
-            screenSaverURL: directory.file("Screen Savers/ScreenISOSaver.saver"),
+            screenSaverURLs: [directory.file("Screen Savers/ScreenISOSaver.saver")],
             sudoersRuleURL: directory.file("sudoers.d/screeniso"),
             wallpaperStoreURL: directory.file("Store/Index.plist")
         )
@@ -101,12 +101,47 @@ struct SystemStatusTests {
             lidSleep: FakeLidSleep(),
             screenLock: FakeScreenLock(),
             biometry: FakeBiometry(available: false),
-            screenSaverURL: directory.file("Screen Savers/ScreenISOSaver.saver"),
+            screenSaverURLs: [directory.file("Screen Savers/ScreenISOSaver.saver")],
             sudoersRuleURL: directory.file("sudoers.d/screeniso"),
             wallpaperStoreURL: try wallpaperStore(in: directory, mentioning: "/Library/Screen Savers/Other.saver")
         )
 
         #expect(try await reader.read().screenSaverSelected == false)
+    }
+
+    @Test("with the Clawd saver alone installed and selected, both probes are true")
+    func clawdOnly() async throws {
+        let directory = try TemporaryDirectory()
+        defer { removeDirectory(directory) }
+        let urls = SystemStatusReader.screenSaverNames.map { directory.file("Screen Savers/\($0).saver") }
+        let clawd = try #require(urls.last)
+        try FileManager.default.createDirectory(at: clawd, withIntermediateDirectories: true)
+        let reader = SystemStatusReader(
+            lockPolicy: FakeLockPolicy(),
+            lidSleep: FakeLidSleep(),
+            screenLock: FakeScreenLock(),
+            biometry: FakeBiometry(available: false),
+            screenSaverURLs: urls,
+            sudoersRuleURL: directory.file("sudoers.d/screeniso"),
+            wallpaperStoreURL: try wallpaperStore(in: directory, mentioning: clawd.path)
+        )
+
+        let status = try await reader.read()
+
+        #expect(status.screenSaverInstalled)
+        #expect(status.screenSaverSelected)
+    }
+
+    @Test("the default saver locations are both bundles in the user's Screen Savers folder")
+    func defaultLocations() {
+        #expect(
+            SystemStatusReader.defaultScreenSaverURLs.map(\.lastPathComponent) == [
+                "ScreenISOSaver.saver", "ScreenISOClawd.saver",
+            ])
+        #expect(
+            SystemStatusReader.defaultScreenSaverURLs.allSatisfy {
+                $0.deletingLastPathComponent() == SystemStatusReader.defaultScreenSaversFolder
+            })
     }
 
     /// Mimics the real store: a binary plist whose saver choice is itself a nested binary plist.

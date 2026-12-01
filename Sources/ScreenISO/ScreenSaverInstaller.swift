@@ -31,22 +31,24 @@ enum ScreenSaverSettingsPane: Equatable, Sendable {
     var selectionHint: String {
         switch self {
         case .wallpaper:
-            "In Impostazioni di Sistema apri Sfondo, premi \"Salvaschermo…\" e scegli ScreenISO nella sezione Altro."
+            "In Impostazioni di Sistema apri Sfondo, premi \"Salvaschermo…\" e scegli ScreenISO o ScreenISO Clawd "
+                + "nella sezione Altro."
         case .screenSaver:
-            "In Impostazioni di Sistema apri Salvaschermo e scegli ScreenISO nella sezione Altro."
+            "In Impostazioni di Sistema apri Salvaschermo e scegli ScreenISO o ScreenISO Clawd nella sezione Altro."
         }
     }
 }
 
-/// Copies the bundled `.saver` to the user's Screen Savers folder and opens the settings pane that selects it.
+/// Copies the bundled savers to the user's Screen Savers folder and opens the settings pane that selects one.
+/// The savers are installed and updated together.
 @MainActor
 struct ScreenSaverInstaller {
-    nonisolated static let resourceName = "ScreenISOSaver"
     nonisolated static let hostProcessName = "legacyScreenSaver"
     nonisolated static let pkillPath = "/usr/bin/pkill"
 
     var bundle: Bundle = .main
-    var destination: URL = SystemStatusReader.defaultScreenSaverURL
+    var folder: URL = SystemStatusReader.defaultScreenSaversFolder
+    var names: [String] = SystemStatusReader.screenSaverNames
     var pane: ScreenSaverSettingsPane = .current
     var runner: any CommandRunning = ProcessCommandRunner()
 
@@ -54,23 +56,40 @@ struct ScreenSaverInstaller {
         ["-U", String(userID), "-x", hostProcessName]
     }
 
-    func bundledSaverURL() throws -> URL {
-        guard let url = bundle.url(forResource: Self.resourceName, withExtension: "saver") else {
-            throw AppError.saverResourceMissing
+    func bundledSaverURL(_ name: String) throws -> URL {
+        guard let url = bundle.url(forResource: name, withExtension: "saver") else {
+            throw AppError.saverResourceMissing(name: "\(name).saver")
         }
         return url
     }
 
-    /// False when the installed copy differs from the one bundled with this build of the app.
-    func isInstalledCopyCurrent() throws -> Bool {
-        let source = try bundledSaverURL()
-        return FileManager.default.contentsEqual(atPath: source.path, andPath: destination.path)
+    func destination(_ name: String) -> URL {
+        folder.appendingPathComponent("\(name).saver", isDirectory: true)
     }
 
-    /// Installs the bundled saver. An older copy is replaced and the host is restarted so it loads the new code.
+    /// False when an installed copy is missing or differs from the one bundled with this build of the app.
+    func isInstalledCopyCurrent() throws -> Bool {
+        try names.allSatisfy { name in
+            FileManager.default.contentsEqual(atPath: try bundledSaverURL(name).path, andPath: destination(name).path)
+        }
+    }
+
+    /// Installs every bundled saver. Older copies are replaced and the host is restarted once, so it loads the new
+    /// code. A missing resource fails before anything is copied.
     func install() async throws {
-        let source = try bundledSaverURL()
-        let folder = destination.deletingLastPathComponent()
+        let sources = try names.map { name in (name, try bundledSaverURL(name)) }
+        var replacedAny = false
+        for (name, source) in sources {
+            let replaced = try copy(source, to: destination(name))
+            replacedAny = replacedAny || replaced
+        }
+        if replacedAny {
+            try await reloadHost()
+        }
+    }
+
+    /// Returns true when an older copy was replaced.
+    private func copy(_ source: URL, to destination: URL) throws -> Bool {
         // Not a `.saver` name, so the system never lists the half-copied bundle.
         let staged = folder.appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString)")
         let replacing = FileManager.default.fileExists(atPath: destination.path)
@@ -88,9 +107,7 @@ struct ScreenSaverInstaller {
             throw AppError.saverInstallFailed(message: error.localizedDescription)
         }
         AppLog.app.info("saver_installed path=\(destination.path, privacy: .public) replaced=\(replacing)")
-        if replacing {
-            try await reloadHost()
-        }
+        return replacing
     }
 
     /// The host process keeps the previous code loaded until it exits; macOS starts a new one on demand.

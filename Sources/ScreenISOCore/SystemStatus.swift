@@ -9,8 +9,9 @@ public struct SystemStatus: Codable, Equatable, Sendable {
     public var sudoRuleInstalled: Bool
     public var lockSymbolResolvable: Bool
     public var touchIDAvailable: Bool
+    /// True when at least one of the ScreenISO savers is in the user's Screen Savers folder.
     public var screenSaverInstalled: Bool
-    /// Best effort: true when the system wallpaper store mentions the ScreenISO saver.
+    /// Best effort: true when the system wallpaper store mentions one of the ScreenISO savers.
     public var screenSaverSelected: Bool
 
     public init(
@@ -63,19 +64,26 @@ public struct LocalAuthenticationBiometryChecker: BiometryChecking {
 
 @MainActor
 public final class SystemStatusReader {
-    public static var defaultScreenSaverURL: URL {
-        FileLocations.home.appendingPathComponent("Library/Screen Savers/ScreenISOSaver.saver")
+    /// Bundle names of the savers shipped with the app: the Truchet pattern and Clawd.
+    public nonisolated static let screenSaverNames = ["ScreenISOSaver", "ScreenISOClawd"]
+
+    public static var defaultScreenSaversFolder: URL {
+        FileLocations.home.appendingPathComponent("Library/Screen Savers", isDirectory: true)
+    }
+
+    public static var defaultScreenSaverURLs: [URL] {
+        screenSaverNames.map { defaultScreenSaversFolder.appendingPathComponent("\($0).saver", isDirectory: true) }
     }
 
     private let lockPolicy: any ScreenLockPolicyProviding
     private let lidSleep: any LidSleepControlling
     private let screenLock: any ScreenLockControlling
     private let biometry: any BiometryChecking
-    public static var defaultWallpaperStoreURL: URL {
+    public nonisolated static var defaultWallpaperStoreURL: URL {
         FileLocations.home.appendingPathComponent("Library/Application Support/com.apple.wallpaper/Store/Index.plist")
     }
 
-    private let screenSaverURL: URL
+    private let screenSaverURLs: [URL]
     private let sudoersRuleURL: URL
     private let wallpaperStoreURL: URL
 
@@ -84,7 +92,7 @@ public final class SystemStatusReader {
         lidSleep: any LidSleepControlling,
         screenLock: any ScreenLockControlling,
         biometry: any BiometryChecking,
-        screenSaverURL: URL = SystemStatusReader.defaultScreenSaverURL,
+        screenSaverURLs: [URL] = SystemStatusReader.defaultScreenSaverURLs,
         sudoersRuleURL: URL = URL(fileURLWithPath: SudoersRule.installPath),
         wallpaperStoreURL: URL = SystemStatusReader.defaultWallpaperStoreURL
     ) {
@@ -92,7 +100,7 @@ public final class SystemStatusReader {
         self.lidSleep = lidSleep
         self.screenLock = screenLock
         self.biometry = biometry
-        self.screenSaverURL = screenSaverURL
+        self.screenSaverURLs = screenSaverURLs
         self.sudoersRuleURL = sudoersRuleURL
         self.wallpaperStoreURL = wallpaperStoreURL
     }
@@ -122,8 +130,10 @@ public final class SystemStatusReader {
             lockSymbolResolvable = false
         }
 
-        var isDirectory: ObjCBool = false
-        let saverExists = FileManager.default.fileExists(atPath: screenSaverURL.path, isDirectory: &isDirectory)
+        let saverInstalled = screenSaverURLs.contains { url in
+            var isDirectory: ObjCBool = false
+            return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
+        }
 
         return SystemStatus(
             screenLockPolicy: policy.policy,
@@ -132,12 +142,12 @@ public final class SystemStatusReader {
             sudoRuleInstalled: sudoRuleInstalled,
             lockSymbolResolvable: lockSymbolResolvable,
             touchIDAvailable: biometry.isTouchIDAvailable(),
-            screenSaverInstalled: saverExists && isDirectory.boolValue,
+            screenSaverInstalled: saverInstalled,
             screenSaverSelected: isScreenSaverSelected()
         )
     }
 
-    /// The screen saver choice lives in a private, undocumented store. Searching the raw bytes for the bundle name
+    /// The screen saver choice lives in a private, undocumented store. Searching the raw bytes for the bundle names
     /// survives layout changes; a missing or unreadable store reads as "not selected".
     private func isScreenSaverSelected() -> Bool {
         let store: Data
@@ -147,10 +157,12 @@ public final class SystemStatusReader {
             Log.system.error("wallpaper_store_unreadable error=\(error.localizedDescription, privacy: .public)")
             return false
         }
-        let bundleName = screenSaverURL.deletingPathExtension().lastPathComponent
-        return [String.Encoding.utf8, .utf16BigEndian].contains { encoding in
-            guard let needle = bundleName.data(using: encoding) else { return false }
-            return store.range(of: needle) != nil
+        let bundleNames = screenSaverURLs.map { $0.deletingPathExtension().lastPathComponent }
+        return bundleNames.contains { bundleName in
+            [String.Encoding.utf8, .utf16BigEndian].contains { encoding in
+                guard let needle = bundleName.data(using: encoding) else { return false }
+                return store.range(of: needle) != nil
+            }
         }
     }
 }

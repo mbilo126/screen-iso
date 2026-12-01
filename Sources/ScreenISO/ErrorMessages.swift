@@ -13,6 +13,8 @@ enum ErrorMessages {
         "sudoers_removal_failed": "Rimozione della regola sudoers non riuscita",
         "lock_symbol_unavailable": "La funzione di blocco di macOS non è disponibile",
         "screen_saver_launch_failed": "Impossibile avviare il salvaschermo",
+        "screen_saver_store_unrecognized": "Questa versione di macOS non permette di scegliere il salvaschermo da qui",
+        "screen_saver_selection_not_applied": "macOS non ha mantenuto il salvaschermo scelto",
         "session_info_unavailable": "Impossibile leggere lo stato della sessione grafica",
         "power_assertion_create_failed": "Impossibile impedire lo stop",
         "power_assertion_release_failed": "Impossibile ripristinare lo stop",
@@ -24,10 +26,10 @@ enum ErrorMessages {
         "file_read_failed": "Impossibile leggere un file",
         "multiple_failures": "Più operazioni non riuscite",
         "unexpected_error": "Errore imprevisto",
-        "saver_resource_missing": "Il salvaschermo non è incluso nell'app, ricostruisci il bundle con make build",
-        "saver_install_failed": "Installazione del salvaschermo non riuscita",
+        "saver_resource_missing": "Un salvaschermo non è incluso nell'app, ricostruisci il bundle con make build",
+        "saver_install_failed": "Installazione dei salvaschermi non riuscita",
         "saver_host_reload_failed":
-            "Salvaschermo aggiornato, ma macOS userà la versione nuova solo dopo il prossimo riavvio della sessione",
+            "Salvaschermi aggiornati, ma macOS userà la versione nuova solo dopo il prossimo riavvio della sessione",
         "settings_open_failed": "Impossibile aprire le Impostazioni di Sistema",
         "audit_log_missing": "Il registro non esiste ancora, verrà creato al primo evento",
         "relaunch_failed": "Riavvio di ScreenISO non riuscito",
@@ -59,12 +61,15 @@ enum ErrorMessages {
             line
         case .invalidUsername(let name):
             name
-        case .authorizationCancelled, .sessionInfoUnavailable, .sudoRuleMissing, .lockAlreadyInProgress:
+        case .authorizationCancelled, .sessionInfoUnavailable, .sudoRuleMissing, .lockAlreadyInProgress,
+            .screenSaverSelectionNotApplied:
             ""
         case .sudoersInstallFailed(let stderr), .sudoersRemovalFailed(let stderr):
             stderr
         case .lockSymbolUnavailable(let detail):
             "SACLockScreenImmediate, \(detail)"
+        case .screenSaverStoreUnrecognized(let detail):
+            detail
         case .screenSaverLaunchFailed(let message):
             message
         case .powerAssertionCreateFailed(let kind, let ioReturn), .powerAssertionReleaseFailed(let kind, let ioReturn):

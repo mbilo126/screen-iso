@@ -10,6 +10,8 @@ public enum ScreenISOError: Error, Equatable, Sendable {
     case sudoersRemovalFailed(stderr: String)
     case lockSymbolUnavailable(detail: String)
     case screenSaverLaunchFailed(message: String)
+    case screenSaverStoreUnrecognized(detail: String)
+    case screenSaverSelectionNotApplied
     case sessionInfoUnavailable
     case powerAssertionCreateFailed(kind: PowerAssertionKind, ioReturn: Int32)
     case powerAssertionReleaseFailed(kind: PowerAssertionKind, ioReturn: Int32)
@@ -33,6 +35,8 @@ public enum ScreenISOError: Error, Equatable, Sendable {
         case .sudoersRemovalFailed: "sudoers_removal_failed"
         case .lockSymbolUnavailable: "lock_symbol_unavailable"
         case .screenSaverLaunchFailed: "screen_saver_launch_failed"
+        case .screenSaverStoreUnrecognized: "screen_saver_store_unrecognized"
+        case .screenSaverSelectionNotApplied: "screen_saver_selection_not_applied"
         case .sessionInfoUnavailable: "session_info_unavailable"
         case .powerAssertionCreateFailed: "power_assertion_create_failed"
         case .powerAssertionReleaseFailed: "power_assertion_release_failed"
@@ -67,6 +71,10 @@ public enum ScreenISOError: Error, Equatable, Sendable {
             "SACLockScreenImmediate is not available: \(detail)"
         case .screenSaverLaunchFailed(let message):
             "Could not start ScreenSaverEngine: \(message)"
+        case .screenSaverStoreUnrecognized(let detail):
+            "The wallpaper store does not have the expected format: \(detail)"
+        case .screenSaverSelectionNotApplied:
+            "macOS did not keep the chosen screen saver"
         case .sessionInfoUnavailable:
             "No graphical login session is available"
         case .powerAssertionCreateFailed(let kind, let ioReturn):

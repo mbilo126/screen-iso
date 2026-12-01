@@ -1,4 +1,4 @@
-.PHONY: lint format test build icon release clean
+.PHONY: lint format test build icon previews release clean
 
 SWIFT_SOURCES := Package.swift Sources Tests
 
@@ -26,6 +26,10 @@ build:
 # Regenerates Resources/AppIcon.icns from assets/logo.svg. Needed only when the logo changes.
 icon:
 	./scripts/icon.sh
+
+# Regenerates Resources/Previews, the videos of the screen saver picker. Needed only when a saver changes.
+previews:
+	./scripts/previews.sh
 
 # Publishes the version in Resources/Info.plist: GitHub Release plus the Homebrew cask. See scripts/release.sh.
 release:

@@ -8,6 +8,7 @@ import ScreenISOCore
 final class AppModel {
     let controller: ActivityController
     let updates: UpdateMonitor
+    let saverPicker: ScreenSaverPicker
 
     private(set) var status: SystemStatus?
     private(set) var statusError: DisplayedError?
@@ -26,6 +27,8 @@ final class AppModel {
     @ObservationIgnored private let menuBarIcon: MenuBarIcon
     @ObservationIgnored private let relauncher: AppRelauncher
     @ObservationIgnored private var launched = false
+    /// Set by the app delegate, which owns the windows.
+    @ObservationIgnored var openSaverPicker: @MainActor () -> Void = {}
 
     init(
         controller: ActivityController = .live(),
@@ -34,7 +37,8 @@ final class AppModel {
         saverInstaller: ScreenSaverInstaller = ScreenSaverInstaller(),
         menuBarIcon: MenuBarIcon = MenuBarIcon(),
         relauncher: AppRelauncher = AppRelauncher(),
-        updates: UpdateMonitor = UpdateMonitor()
+        updates: UpdateMonitor = UpdateMonitor(),
+        saverPicker: ScreenSaverPicker = ScreenSaverPicker()
     ) {
         self.controller = controller
         self.statusReader = statusReader
@@ -43,6 +47,7 @@ final class AppModel {
         self.menuBarIcon = menuBarIcon
         self.relauncher = relauncher
         self.updates = updates
+        self.saverPicker = saverPicker
     }
 
     // MARK: - Derived state
@@ -57,8 +62,6 @@ final class AppModel {
     var displayedError: DisplayedError? {
         actionError ?? controller.lastError.map { DisplayedError($0) }
     }
-
-    var screenSaverSettingsPane: ScreenSaverSettingsPane { saverInstaller.pane }
 
     func lockBlockingReason(_ mode: LockMode) -> String? {
         LockGate.blockingReason(LockGate.Input(status: status, mode: mode, busy: isBusy))
@@ -179,25 +182,19 @@ final class AppModel {
         }
     }
 
-    func installScreenSaver() async {
-        await perform("Installazione del salvaschermo") {
-            try await self.saverInstaller.install()
-            try self.saverInstaller.openSettings()
-        }
+    /// A failure stays in the picker, next to what was chosen.
+    func chooseScreenSaver(_ option: ScreenSaverOption) async {
+        guard !isBusy else { return }
+        actionError = nil
+        busyAction = "Scelta del salvaschermo"
+        defer { busyAction = nil }
+        await saverPicker.choose(option)
+        await refreshStatus()
     }
 
     func updateScreenSaver() async {
-        await perform("Aggiornamento del salvaschermo") {
+        await perform("Aggiornamento dei salvaschermi") {
             try await self.saverInstaller.install()
-        }
-    }
-
-    func openScreenSaverSettings() {
-        actionError = nil
-        do {
-            try saverInstaller.openSettings()
-        } catch {
-            actionError = DisplayedError(error)
         }
     }
 

@@ -2,11 +2,13 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model = AppModel()
     private var panelWindow: NSWindow?
+    private var saverPickerWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        model.openSaverPicker = { [weak self] in self?.showSaverPickerWindow() }
         model.launch()
         showPanelWindow()
     }
@@ -23,6 +25,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         AppLog.app.info("panel_window_shown")
+    }
+
+    func showSaverPickerWindow() {
+        let window = saverPickerWindow ?? makeSaverPickerWindow()
+        saverPickerWindow = window
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        AppLog.app.info("saver_picker_shown")
+    }
+
+    // The videos would keep playing in a closed window: it is dropped, and built again when the picker is reopened.
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === saverPickerWindow else { return }
+        window.contentViewController = nil
+        saverPickerWindow = nil
+    }
+
+    private func makeSaverPickerWindow() -> NSWindow {
+        let hosting = NSHostingController(rootView: ScreenSaverPickerView(model: model))
+        hosting.sizingOptions = []
+        let window = NSWindow(contentViewController: hosting)
+        window.title = Labels.saverPickerWindowTitle
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.setContentSize(ScreenSaverPickerView.idealSize)
+        window.contentMinSize = ScreenSaverPickerView.minSize
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.center()
+        return window
     }
 
     private func makePanelWindow() -> NSWindow {

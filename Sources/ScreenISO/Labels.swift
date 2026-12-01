@@ -26,6 +26,22 @@ enum Labels {
         }
     }
 
+    static let chooseSaverTitle = "Scegli salvaschermo…"
+    static let saverPickerWindowTitle = "Scegli salvaschermo"
+    static let saverPickerIntro =
+        "È quello che parte con il pulsante Salvaschermo e dopo l'inattività impostata in macOS."
+    static let saverPickerNotice =
+        "La scelta vale per tutti gli schermi e gli spazi. macOS ricarica lo sfondo, che può sparire per un istante."
+    static func saverPickerFallback(_ pane: ScreenSaverSettingsPane) -> String {
+        "Si può scegliere a mano. \(pane.selectionHint)"
+    }
+
+    static let saverSelected = "In uso"
+    static let saverUse = "Usa questo"
+    static let saverPreviewMissing = "Anteprima non disponibile"
+    static let saverNotSelectedNotice =
+        "È selezionato un altro salvaschermo: il pulsante Salvaschermo mostrerà quello."
+
     static func title(of kind: PowerAssertionKind) -> String {
         let label =
             switch kind {

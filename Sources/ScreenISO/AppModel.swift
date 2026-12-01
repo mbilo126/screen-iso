@@ -27,8 +27,6 @@ final class AppModel {
     @ObservationIgnored private let menuBarIcon: MenuBarIcon
     @ObservationIgnored private let relauncher: AppRelauncher
     @ObservationIgnored private var launched = false
-    /// Set by the app delegate, which owns the windows.
-    @ObservationIgnored var openSaverPicker: @MainActor () -> Void = {}
 
     init(
         controller: ActivityController = .live(),
@@ -61,6 +59,16 @@ final class AppModel {
 
     var displayedError: DisplayedError? {
         actionError ?? controller.lastError.map { DisplayedError($0) }
+    }
+
+    var systemIssues: [SystemIssue] {
+        guard let status else { return [] }
+        return SystemIssue.all(
+            status: status, menuBarIconHidden: menuBarIconHidden, saverNeedsUpdate: saverNeedsUpdate)
+    }
+
+    var systemSummary: SystemSummary {
+        SystemSummary(busyAction: busyAction, issueCount: systemIssues.count, updates: updates.state)
     }
 
     func lockBlockingReason(_ mode: LockMode) -> String? {
@@ -114,16 +122,19 @@ final class AppModel {
         controller.activeAssertions.contains(kind)
     }
 
-    var areAllAssertionsActive: Bool {
-        controller.activeAssertions.count == PowerAssertionKind.allCases.count
+    /// True when everything `Sveglio` switches on is active, whatever else is.
+    var isAwakeActive: Bool {
+        controller.activeAssertions.isSuperset(of: PowerAssertionKind.keepAwake)
     }
 
-    func setAllAssertions(active: Bool) {
+    /// Leaves the other assertions as they are: nothing switches an activity off but the user.
+    func setAwake(_ active: Bool) {
         actionError = nil
         do {
-            try controller.setAllAssertions(active: active)
+            try controller.setAssertions(PowerAssertionKind.keepAwake, active: active)
         } catch {
-            AppLog.app.error("assertions_change_failed code=\(ScreenISOError(error).code, privacy: .public)")
+            // The controller keeps the error in `lastError`, which the panel shows.
+            AppLog.app.error("awake_change_failed code=\(ScreenISOError(error).code, privacy: .public)")
         }
     }
 

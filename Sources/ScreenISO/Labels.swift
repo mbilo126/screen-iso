@@ -2,10 +2,12 @@ import Foundation
 import ScreenISOCore
 
 enum Labels {
-    static let allAssertionsTitle = "tutte"
-    static let allAssertionsHelp = "Attiva o disattiva tutte le opzioni di caffeinate"
+    static let awakeTitle = "Sveglio"
+    static let awakeHelp =
+        "Lo schermo non si spegne e il Mac non va in stop per inattività, a coperchio aperto (caffeinate -d -i)"
+    static let lidTitle = "Coperchio"
+    static let lidRuleMissing = "Serve la regola sudoers"
     static let sleepDisabledHelp = "Il Mac non va in stop nemmeno a coperchio chiuso (pmset disablesleep)"
-    static let showMenuBarIconTitle = "Mostra icona nella barra dei menu"
     static let menuBarIconHiddenNotice =
         "L'icona di ScreenISO non è visibile nella barra dei menu: la barra è piena. Il pulsante riavvia ScreenISO e mette l'icona accanto a quelle di sistema. Le opzioni di caffeinate attive vengono spente."
 
@@ -15,29 +17,103 @@ enum Labels {
     static let updateNotManagedHelp =
         "ScreenISO controlla e installa gli aggiornamenti solo per la copia in Applicazioni installata con Homebrew"
 
-    static func versionLine(running: String, state: UpdateMonitor.State) -> String {
-        let version = running.isEmpty ? "Versione sconosciuta" : "Versione \(running)"
-        return switch state {
-        case .notManaged: "\(version), non installata con Homebrew"
-        case .checking: "\(version), controllo degli aggiornamenti"
-        case .upToDate: "\(version), è l'ultima disponibile"
-        case .available(let latest): "\(version), disponibile la \(latest)"
-        case .failed: "\(version), controllo non riuscito"
+    static func awakeDetail(active: Set<PowerAssertionKind>) -> String {
+        if active.isSuperset(of: PowerAssertionKind.keepAwake) { return "Schermo sempre acceso" }
+        if active.isEmpty { return "Stop normale" }
+        return "Solo caffeinate " + active.sorted().map(\.caffeinateFlag).joined(separator: " ")
+    }
+
+    static func lidDetail(sleepDisabled: Bool, ruleInstalled: Bool) -> String {
+        if sleepDisabled { return "Sveglio anche chiuso" }
+        return ruleInstalled ? "Stop alla chiusura" : lidRuleMissing
+    }
+
+    static let lockScreenTitle = "Schermata\ndi blocco"
+    static let systemTitle = "Sistema"
+
+    static func detail(of summary: SystemSummary) -> String {
+        switch summary {
+        case .busy(let action): action
+        case .issues(let count): "\(count) da sistemare"
+        case .updateAvailable: "Aggiornamento"
+        case .allGood: "Tutto a posto"
         }
     }
 
-    static let chooseSaverTitle = "Scegli salvaschermo…"
-    static let saverPickerWindowTitle = "Scegli salvaschermo"
-    static let saverPickerIntro =
-        "È quello che parte con il pulsante Salvaschermo e dopo l'inattività impostata in macOS."
-    static let saverPickerNotice =
-        "La scelta vale per tutti gli schermi e gli spazi. macOS ricarica lo sfondo, che può sparire per un istante."
+    static func title(of issue: SystemIssue) -> String {
+        switch issue {
+        case .menuBarIconHidden: "Icona nascosta dalla barra"
+        case .screenLockNotImmediate: "Password non chiesta subito"
+        case .lockFunctionUnavailable: "Blocco di macOS non disponibile"
+        case .sleepDisabledWithoutRule: "SleepDisabled attivo senza regola"
+        case .saversOutdated: "Salvaschermi da aggiornare"
+        }
+    }
+
+    static func detail(of issue: SystemIssue) -> String {
+        switch issue {
+        case .menuBarIconHidden: "Riavvia ScreenISO per mostrarla"
+        case .screenLockNotImmediate(let policy): "Ora: \(description(of: policy))"
+        case .lockFunctionUnavailable: "I pulsanti di blocco sono disattivati"
+        case .sleepDisabledWithoutRule: "Installa la regola per disattivarlo"
+        case .saversOutdated: "Diversi da quelli inclusi nell'app"
+        }
+    }
+
+    static func help(of issue: SystemIssue) -> String {
+        switch issue {
+        case .menuBarIconHidden: menuBarIconHiddenNotice
+        case .screenLockNotImmediate: LockScreenSettingsPane.hint
+        case .lockFunctionUnavailable: "La funzione di blocco di macOS non è disponibile"
+        case .sleepDisabledWithoutRule: sudoRuleHelp
+        case .saversOutdated:
+            "I salvaschermi installati sono diversi da quelli inclusi in questa versione dell'app, o ne manca uno"
+        }
+    }
+
+    /// Nil when there is nothing to do from the panel.
+    static func action(of issue: SystemIssue) -> String? {
+        switch issue {
+        case .menuBarIconHidden: "Mostra"
+        case .screenLockNotImmediate: "Impostazioni"
+        case .lockFunctionUnavailable: nil
+        case .sleepDisabledWithoutRule: "Installa"
+        case .saversOutdated: "Aggiorna"
+        }
+    }
+
+    static let sudoRuleHelp =
+        "Consente solo pmset -a disablesleep 0 e 1 senza password: serve per cambiare SleepDisabled"
+    static let assertionsNotice =
+        "Sveglio accende -d e -i. Restano attive finché non le spegni o chiudi l'app, anche a schermo bloccato."
+
+    static func versionTitle(running: String, state: UpdateMonitor.State) -> String {
+        if case .available(let latest) = state { return "Versione \(latest) disponibile" }
+        return running.isEmpty ? "Versione sconosciuta" : "Versione \(running)"
+    }
+
+    static func versionDetail(running: String, state: UpdateMonitor.State) -> String {
+        switch state {
+        case .notManaged: "Non installata con Homebrew"
+        case .checking: "Controllo in corso"
+        case .upToDate: "Ultima disponibile"
+        case .available: "In esecuzione la \(running)"
+        case .failed: "Controllo non riuscito"
+        }
+    }
+
+    static let saverChooseHelp = "Scegli il salvaschermo"
+    static let saverOther = "Un altro, scelto in macOS"
+    static let saverNotInstalled = "Non installato, scegline uno"
+    static let saverLoading = "Lettura della scelta"
+    static let saverUnreadable = "Scelta non leggibile"
+    static let saverPickerNotice = "Vale per tutti gli schermi e gli spazi. Lo sfondo può sparire per un istante."
+
     static func saverPickerFallback(_ pane: ScreenSaverSettingsPane) -> String {
         "Si può scegliere a mano. \(pane.selectionHint)"
     }
 
     static let saverSelected = "In uso"
-    static let saverUse = "Usa questo"
     static let saverPreviewMissing = "Anteprima non disponibile"
     static let saverNotSelectedNotice =
         "È selezionato un altro salvaschermo: il pulsante Salvaschermo mostrerà quello."

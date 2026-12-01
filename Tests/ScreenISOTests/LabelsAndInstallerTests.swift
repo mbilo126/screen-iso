@@ -11,6 +11,22 @@ struct LabelsTests {
         #expect(Labels.title(of: kind).hasSuffix("(caffeinate \(kind.caffeinateFlag))"))
     }
 
+    @Test("Sveglio says what is really on")
+    func awakeDetail() {
+        #expect(Labels.awakeDetail(active: []) == "Stop normale")
+        #expect(Labels.awakeDetail(active: PowerAssertionKind.keepAwake) == "Schermo sempre acceso")
+        #expect(Labels.awakeDetail(active: Set(PowerAssertionKind.allCases)) == "Schermo sempre acceso")
+        #expect(Labels.awakeDetail(active: [.userIsActive, .preventIdleSystemSleep]) == "Solo caffeinate -i -u")
+    }
+
+    @Test("Coperchio says what happens when the lid closes")
+    func lidDetail() {
+        #expect(Labels.lidDetail(sleepDisabled: true, ruleInstalled: true) == "Sveglio anche chiuso")
+        #expect(Labels.lidDetail(sleepDisabled: true, ruleInstalled: false) == "Sveglio anche chiuso")
+        #expect(Labels.lidDetail(sleepDisabled: false, ruleInstalled: true) == "Stop alla chiusura")
+        #expect(Labels.lidDetail(sleepDisabled: false, ruleInstalled: false) == Labels.lidRuleMissing)
+    }
+
     @Test("screen lock policies are described in Italian")
     func policies() {
         #expect(Labels.description(of: .immediate) == "subito")
@@ -223,7 +239,6 @@ struct LockScreenSettingsPaneTests {
     @Test("the password delay is fixed in the Lock Screen pane, never with a Terminal command")
     func pane() {
         #expect(LockScreenSettingsPane.url == "x-apple.systempreferences:com.apple.Lock-Screen-Settings.extension")
-        #expect(LockScreenSettingsPane.openButtonTitle == "Apri Impostazioni Schermata di blocco")
         #expect(LockScreenSettingsPane.hint.contains("Schermata di blocco"))
         #expect(LockScreenSettingsPane.hint.contains("Immediatamente"))
         #expect(!LockScreenSettingsPane.hint.contains("Terminale"))

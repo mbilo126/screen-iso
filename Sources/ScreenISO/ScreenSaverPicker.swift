@@ -7,6 +7,8 @@ struct ScreenSaverOption: Identifiable, Equatable, Sendable {
     let id: String
     let title: String
     let summary: String
+    /// Seconds into the preview video of the frame shown while it does not play.
+    let posterTime: Double
 }
 
 enum ScreenSaverCatalog {
@@ -15,18 +17,20 @@ enum ScreenSaverCatalog {
             id: "ScreenISOSaver",
             title: "ScreenISO",
             summary:
-                "Un intreccio di archi chiari che si scompone a onde arancioni, con l'ora e il messaggio di blocco."
+                "Un intreccio di archi chiari che si scompone a onde arancioni, con l'ora e il messaggio di blocco.",
+            posterTime: 2
         ),
         ScreenSaverOption(
             id: "ScreenISOClawd",
             title: "ScreenISO Clawd",
             summary:
-                "Clawd rimbalza come il logo dei DVD attorno all'ora. Lavora o dorme secondo le sessioni di Claude Code."
+                "Clawd rimbalza come il logo dei DVD attorno all'ora. Lavora o dorme secondo le sessioni di Claude Code.",
+            posterTime: 6
         ),
     ]
 }
 
-/// What the picker window shows: which saver is in use, and the outcome of choosing another one.
+/// What the panel shows of the savers: which one is in use, and the outcome of choosing another one.
 @MainActor
 @Observable
 final class ScreenSaverPicker {

@@ -15,7 +15,6 @@ enum SystemSettings {
 /// ScreenISO only opens it: changing the value would take the login password, which stays with System Settings.
 enum LockScreenSettingsPane {
     static let url = "x-apple.systempreferences:com.apple.Lock-Screen-Settings.extension"
-    static let openButtonTitle = "Apri Impostazioni Schermata di blocco"
     static let hint =
         "In Impostazioni di Sistema apri Schermata di blocco e imposta su \"Immediatamente\" la richiesta della password dopo l'avvio del salvaschermo o lo spegnimento dello schermo."
 }

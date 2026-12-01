@@ -109,6 +109,39 @@ struct ActivityControllerActivityTests {
         #expect(harness.controller.lastError?.code == "file_write_failed")
     }
 
+    @Test("the keep awake set is display plus idle system sleep")
+    func keepAwakeSet() {
+        #expect(PowerAssertionKind.keepAwake.sorted().map(\.caffeinateFlag) == ["-d", "-i"])
+    }
+
+    @Test("switching a set on and off leaves the other assertions as they are")
+    func setOfAssertions() throws {
+        let harness = try ActivityHarness()
+        defer { harness.cleanUp() }
+        try harness.controller.setAssertion(.userIsActive, active: true)
+
+        try harness.controller.setAssertions(PowerAssertionKind.keepAwake, active: true)
+        #expect(harness.controller.activeAssertions == [.preventDisplaySleep, .preventIdleSystemSleep, .userIsActive])
+
+        try harness.controller.setAssertions(PowerAssertionKind.keepAwake, active: false)
+        #expect(harness.controller.activeAssertions == [.userIsActive])
+        #expect(harness.power.releaseCalls == [.preventDisplaySleep, .preventIdleSystemSleep])
+        #expect(try harness.auditEntries().count == 5)
+    }
+
+    @Test("a failure in a set does not stop the others from being switched")
+    func setOfAssertionsFailure() throws {
+        let harness = try ActivityHarness()
+        defer { harness.cleanUp() }
+        harness.power.failingAcquires = [.preventDisplaySleep]
+
+        #expect(throws: ScreenISOError.powerAssertionCreateFailed(kind: .preventDisplaySleep, ioReturn: -1)) {
+            try harness.controller.setAssertions(PowerAssertionKind.keepAwake, active: true)
+        }
+        #expect(harness.controller.activeAssertions == [.preventIdleSystemSleep])
+        #expect(harness.controller.lastError?.code == "power_assertion_create_failed")
+    }
+
     @Test("select all acquires only the missing assertions and audits each of them")
     func selectAll() throws {
         let harness = try ActivityHarness()

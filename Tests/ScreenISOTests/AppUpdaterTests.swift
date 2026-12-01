@@ -335,15 +335,18 @@ struct UpdateMonitorTests {
         #expect(await feed.requests == 0)
     }
 
-    @Test("the version line says whether the running version is the latest one")
-    func versionLine() throws {
-        let line = { Labels.versionLine(running: "0.1.2", state: $0) }
-        #expect(line(.upToDate) == "Versione 0.1.2, è l'ultima disponibile")
-        #expect(line(try Self.available("0.1.3")) == "Versione 0.1.2, disponibile la 0.1.3")
-        #expect(line(.checking) == "Versione 0.1.2, controllo degli aggiornamenti")
-        #expect(line(.failed(Self.offline)) == "Versione 0.1.2, controllo non riuscito")
-        #expect(line(.notManaged) == "Versione 0.1.2, non installata con Homebrew")
-        #expect(Labels.versionLine(running: "", state: .notManaged).hasPrefix("Versione sconosciuta"))
+    @Test("the version row says whether the running version is the latest one")
+    func versionRow() throws {
+        let title = { Labels.versionTitle(running: "0.1.2", state: $0) }
+        let detail = { Labels.versionDetail(running: "0.1.2", state: $0) }
+        #expect(title(.upToDate) == "Versione 0.1.2")
+        #expect(detail(.upToDate) == "Ultima disponibile")
+        #expect(title(try Self.available("0.1.3")) == "Versione 0.1.3 disponibile")
+        #expect(detail(try Self.available("0.1.3")) == "In esecuzione la 0.1.2")
+        #expect(detail(.checking) == "Controllo in corso")
+        #expect(detail(.failed(Self.offline)) == "Controllo non riuscito")
+        #expect(detail(.notManaged) == "Non installata con Homebrew")
+        #expect(Labels.versionTitle(running: "", state: .notManaged) == "Versione sconosciuta")
     }
 
     @Test("the notice says that the update restarts the app and what it switches off")

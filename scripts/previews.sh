@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Renders the videos shown in the screen saver picker into Resources/Previews, one per saver. They are committed, so
+# Renders the videos of the screen saver previews in the panel into Resources/Previews, one per saver. They are committed, so
 # a normal build does not run this: run `make previews` again only when a saver changes. Takes minutes, needs ffmpeg.
 set -euo pipefail
 

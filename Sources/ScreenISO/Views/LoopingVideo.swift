@@ -4,19 +4,19 @@ import SwiftUI
 /// A muted video that starts over when it ends.
 struct LoopingVideo: NSViewRepresentable {
     let url: URL
-    /// False keeps the first frame, for who asked macOS to reduce motion.
-    let plays: Bool
+    /// Seconds into the video at which it starts the first time.
+    let start: Double
 
     func makeNSView(context: Context) -> PlayerView {
-        PlayerView(url: url)
+        let view = PlayerView(url: url)
+        view.play(from: start)
+        return view
     }
 
-    func updateNSView(_ view: PlayerView, context: Context) {
-        view.setPlaying(plays)
-    }
+    func updateNSView(_ view: PlayerView, context: Context) {}
 
     static func dismantleNSView(_ view: PlayerView, coordinator: ()) {
-        view.setPlaying(false)
+        view.stop()
     }
 
     final class PlayerView: NSView {
@@ -41,12 +41,13 @@ struct LoopingVideo: NSViewRepresentable {
             fatalError("init(coder:) is not supported")
         }
 
-        func setPlaying(_ playing: Bool) {
-            if playing {
-                player.play()
-            } else {
-                player.pause()
-            }
+        func play(from seconds: Double) {
+            player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
+            player.play()
+        }
+
+        func stop() {
+            player.pause()
         }
     }
 }

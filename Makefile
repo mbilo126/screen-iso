@@ -27,7 +27,7 @@ build:
 icon:
 	./scripts/icon.sh
 
-# Regenerates Resources/Previews, the videos of the screen saver picker. Needed only when a saver changes.
+# Regenerates Resources/Previews, the videos of the screen saver previews in the panel. Needed only when a saver changes.
 previews:
 	./scripts/previews.sh
 

@@ -63,7 +63,7 @@ make icon     # rigenera Resources/AppIcon.icns da assets/logo.svg
 make previews # rigenera gli MP4 in Resources/Previews (serve ffmpeg)
 ```
 
-L'icona è nel repository già generata: `make icon` serve solo quando cambia il logo. Lo stesso vale per gli MP4 della finestra di scelta: `make previews` esegue `Saver/verify.sh`, ne riduce i video e serve solo quando cambia un salvaschermo.
+L'icona è nel repository già generata: `make icon` serve solo quando cambia il logo. Lo stesso vale per gli MP4 delle anteprime nel pannello: `make previews` esegue `Saver/verify.sh`, ne riduce i video e serve solo quando cambia un salvaschermo.
 
 Per leggere lo stato del sistema senza aprire l'interfaccia:
 
@@ -87,9 +87,9 @@ Installa `ScreenISO.app` in `/Applications` da una release di questo repository.
 brew update && brew upgrade --cask screeniso
 ```
 
-In alternativa si aggiorna dal pannello, senza Terminale. L'ultima riga del pannello mostra la versione in esecuzione e dice se è l'ultima disponibile. La copia installata con Homebrew lo controlla da sola: all'avvio, una volta al giorno e all'apertura del pannello se l'ultimo controllo riuscito ha più di un'ora o se l'ultimo è fallito. Il pulsante di ricarica in alto controlla subito. Il controllo legge la versione scritta nel cask del tap, con una richiesta HTTPS a `raw.githubusercontent.com` che non invia dati dell'utente e non lascia cookie né cache. Quando la versione nel tap è più recente, accanto alla versione compare il pulsante "Aggiorna", che esegue `brew update` e `brew upgrade --cask mbilo126/screeniso/screeniso` e riavvia ScreenISO. `brew update` aggiorna anche gli altri tap dell'utente e serve perché `brew upgrade` da solo può non rileggere il tap e lasciare la versione vecchia. Niente viene installato senza quel clic: il riavvio spegne le opzioni di `caffeinate` attive, che vanno riattivate; `SleepDisabled` resta com'è. Se il controllo non riesce la riga lo dice e offre "Riprova".
+In alternativa si aggiorna dal pannello, senza Terminale. La riga della versione, dentro Sistema, mostra quella in esecuzione e dice se è l'ultima disponibile. La copia installata con Homebrew lo controlla da sola: all'avvio, una volta al giorno e all'apertura del pannello se l'ultimo controllo riuscito ha più di un'ora o se l'ultimo è fallito. Il pulsante "Controlla" accanto alla versione controlla subito. Il controllo legge la versione scritta nel cask del tap, con una richiesta HTTPS a `raw.githubusercontent.com` che non invia dati dell'utente e non lascia cookie né cache. Quando la versione nel tap è più recente, Sistema lo segnala anche da chiuso e accanto alla versione compare il pulsante "Aggiorna", che esegue `brew update` e `brew upgrade --cask mbilo126/screeniso/screeniso` e riavvia ScreenISO. `brew update` aggiorna anche gli altri tap dell'utente e serve perché `brew upgrade` da solo può non rileggere il tap e lasciare la versione vecchia. Niente viene installato senza quel clic: il riavvio spegne le opzioni di `caffeinate` attive, che vanno riattivate; `SleepDisabled` resta com'è. Se il controllo non riesce la riga lo dice e offre "Riprova".
 
-Prima di disinstallare, togli la regola sudoers dal pannello ("Rimuovi regola sudoers"): `brew uninstall` non la rimuove.
+Prima di disinstallare, togli la regola sudoers dal pannello (Sistema, "Rimuovi" accanto a "Regola sudoers"): `brew uninstall` non la rimuove.
 
 ### Dal sorgente
 
@@ -99,23 +99,25 @@ Dopo `make build`, copia `build/ScreenISO.app` in `/Applications`. Un'app compil
 
 Aprendo l'app compare una finestra con il pannello e l'icona `lock.shield` nella barra dei menu, da cui si riapre lo stesso pannello. L'icona è piena finché almeno un'attività tiene sveglio il Mac. L'app non ha icona nel Dock: chiudere la finestra non la termina, e aprirla di nuovo dal Finder o da Spotlight rimostra la finestra.
 
-Quando la barra dei menu è piena macOS non disegna le icone che non ci stanno, a partire dalle ultime arrivate: su un Mac con il notch l'icona di ScreenISO può restare nascosta. In quel caso il pannello mostra il pulsante "Mostra icona nella barra dei menu", che riavvia ScreenISO e mette l'icona accanto a quelle di sistema. Il riavvio spegne le opzioni di `caffeinate` attive, che vanno riattivate; `SleepDisabled` resta com'è.
+Quando la barra dei menu è piena macOS non disegna le icone che non ci stanno, a partire dalle ultime arrivate: su un Mac con il notch l'icona di ScreenISO può restare nascosta. In quel caso Sistema mostra "Icona nascosta dalla barra" con il pulsante "Mostra", che riavvia ScreenISO e mette l'icona accanto a quelle di sistema. Il riavvio spegne le opzioni di `caffeinate` attive, che vanno riattivate; `SleepDisabled` resta com'è.
 
 ## Primo avvio
 
-Il pannello ha due sezioni, Attività e Blocco, e in fondo la riga della versione. Quello che manca compare come avviso dentro la sezione che ne ha bisogno.
+Il pannello è una pagina sola, a moduli: Sveglio e Coperchio in alto, il salvaschermo al centro, Schermata di blocco e Sistema in basso. Salvaschermo e Sistema hanno una freccia che apre le scelte sul posto, una sezione alla volta. Quello che c'è da sistemare compare dentro Sistema, che da chiuso dice quanti problemi ci sono.
 
-1. **Password subito al blocco.** Se macOS concede un ritardo prima di chiedere la password, lo schermo bloccato potrebbe riaprirsi senza autenticazione. Finché è così i due pulsanti di blocco restano disattivati. ScreenISO non modifica questa impostazione: "Apri Impostazioni Schermata di blocco" apre il pannello delle Impostazioni di Sistema, dove la richiesta della password dopo l'avvio del salvaschermo o lo spegnimento dello schermo va impostata su "Immediatamente". Tornando al pannello di ScreenISO l'avviso sparisce.
+1. **Password subito al blocco.** Se macOS concede un ritardo prima di chiedere la password, lo schermo bloccato potrebbe riaprirsi senza autenticazione. Finché è così il blocco e l'avvio del salvaschermo restano disattivati. ScreenISO non modifica questa impostazione: il pulsante "Impostazioni" accanto a "Password non chiesta subito" apre il pannello delle Impostazioni di Sistema, dove la richiesta della password dopo l'avvio del salvaschermo o lo spegnimento dello schermo va impostata su "Immediatamente". Tornando al pannello di ScreenISO l'avviso sparisce.
 
-2. **Salvaschermi (facoltativo).** Servono solo per il pulsante "Salvaschermo". "Scegli salvaschermo…" apre una finestra con un video di anteprima per ogni salvaschermo: "Usa questo" copia i due `.saver` inclusi nell'app in `~/Library/Screen Savers/`, se mancano o sono diversi, e imposta quello scelto per tutti gli schermi e gli spazi. Quello attivo ha il bordo evidenziato e la scritta "In uso". Come funziona la scelta è descritto in "Scelta del salvaschermo". Se non riesce, la finestra dice perché e indica il percorso per farla a mano nelle Impostazioni di Sistema: i salvaschermi stanno nella sezione Altro; su macOS 26 in Sfondo, dietro il pulsante "Salvaschermo…", fino a macOS 15 in un pannello Salvaschermo a sé. Finché nessuno dei due risulta selezionato, il pannello mostra un avviso. Dopo una nuova build dell'app, se uno dei salvaschermi installati è diverso da quello incluso o manca (per esempio dopo l'aggiornamento da una versione che aveva solo ScreenISO), il pannello lo segnala e offre "Aggiorna salvaschermi": sostituisce le copie installate e termina il processo `legacyScreenSaver` dell'utente, che macOS riavvia da solo con il codice nuovo.
+2. **Salvaschermi (facoltativo).** Servono solo per il modulo Salvaschermo. La freccia apre la scelta, con un'anteprima per ogni salvaschermo che si anima al passaggio del puntatore: un clic copia i due `.saver` inclusi nell'app in `~/Library/Screen Savers/`, se mancano o sono diversi, e imposta quello scelto per tutti gli schermi e gli spazi. Quello in uso ha il bordo evidenziato. Come funziona la scelta è descritto in "Scelta del salvaschermo". Se non riesce, il pannello dice perché e indica il percorso per farla a mano nelle Impostazioni di Sistema: i salvaschermi stanno nella sezione Altro; su macOS 26 in Sfondo, dietro il pulsante "Salvaschermo…", fino a macOS 15 in un pannello Salvaschermo a sé. Quando in macOS è scelto un altro salvaschermo, il modulo lo dice. Dopo una nuova build dell'app, se uno dei salvaschermi installati è diverso da quello incluso o manca (per esempio dopo l'aggiornamento da una versione che aveva solo ScreenISO), Sistema lo segnala e offre "Aggiorna": sostituisce le copie installate e termina il processo `legacyScreenSaver` dell'utente, che macOS riavvia da solo con il codice nuovo.
 
-3. **Regola sudoers (facoltativa).** Serve solo per l'interruttore `SleepDisabled`. "Installa regola" mostra il prompt di amministratore di macOS. "Rimuovi regola sudoers", in fondo al pannello, la toglie.
+3. **Regola sudoers (facoltativa).** Serve solo per Coperchio. "Installa", dentro Sistema, mostra il prompt di amministratore di macOS; "Rimuovi" la toglie. Che manchi non conta come un problema da sistemare.
 
 ## Come funziona
 
 ### Attività
 
-La riga `caffeinate` ha una casella per ogni opzione. Spuntarla crea subito l'assertion IOKit corrispondente, toglierla la rilascia. La casella "tutte", in fondo alla riga, le attiva o le disattiva insieme ed è spuntata quando sono tutte attive.
+**Sveglio** tiene acceso lo schermo e in funzione i processi finché il coperchio è aperto. Accende `-d` e `-i`: con lo schermo acceso macOS non va in stop per inattività, e `-i` copre i casi in cui lo schermo si spegne comunque. Spegnerlo rilascia solo queste due. È acceso quando sono attive entrambe, comunque siano state attivate.
+
+Le opzioni si possono attivare anche una per una, dentro Sistema. Attivarne una crea subito l'assertion IOKit corrispondente, disattivarla la rilascia. Se è attiva qualche opzione ma non entrambe quelle di Sveglio, il modulo resta spento e dice quali sono.
 
 | Opzione | Assertion | Effetto |
 | --- | --- | --- |
@@ -125,18 +127,18 @@ La riga `caffeinate` ha una casella per ogni opzione. Spuntarla crea subito l'as
 | `-m` | `PreventDiskIdle` | i dischi non vanno in stop |
 | `-u` | `UserIsActive` | dichiara l'utente attivo: schermo acceso |
 
-`caffeinate -u` da solo scade dopo 5 secondi; qui l'assertion resta finché la casella è spuntata.
+`caffeinate -u` da solo scade dopo 5 secondi; qui l'assertion resta finché l'opzione è attiva.
 
-L'interruttore `SleepDisabled` esegue `sudo -n /usr/bin/pmset -a disablesleep 1` o `0`. Con il valore a 1 il Mac non va in stop nemmeno a coperchio chiuso. Richiede la regola sudoers; senza, l'interruttore è disattivato. Se `SleepDisabled` risulta comunque attivo (impostato dal Terminale), il pannello lo segnala: installata la regola, si disattiva dall'interruttore.
+**Coperchio** esegue `sudo -n /usr/bin/pmset -a disablesleep 1` o `0`. Con il valore a 1 il Mac non va in stop nemmeno a coperchio chiuso. È indipendente da Sveglio. Richiede la regola sudoers; senza, il modulo è disattivato. Se `SleepDisabled` risulta comunque attivo (impostato dal Terminale), Sistema lo segnala: installata la regola, si disattiva da Coperchio.
 
 Niente spegne le attività in automatico. Durata:
 
-- le assertion di `caffeinate` appartengono al processo dell'app: valgono finché l'app è aperta e la casella è spuntata. All'avvio sono tutte spente. "Esci" le rilascia e lo registra; se l'app termina in modo anomalo le rilascia macOS, senza traccia nel registro;
+- le assertion di `caffeinate` appartengono al processo dell'app: valgono finché l'app è aperta e l'opzione è attiva. All'avvio sono tutte spente. "Esci da ScreenISO" le rilascia e lo registra; se l'app termina in modo anomalo le rilascia macOS, senza traccia nel registro;
 - `SleepDisabled` è un'impostazione di sistema: resta al valore scelto anche dopo aver chiuso l'app e dopo un riavvio.
 
 ### Blocco
 
-I pulsanti "Schermata di blocco" e "Salvaschermo" bloccano subito lo schermo. Le attività non vengono toccate: quelle attive restano attive durante il blocco e dopo lo sblocco.
+I moduli "Schermata di blocco" e "Salvaschermo" bloccano subito lo schermo. Il salvaschermo parte con un clic in qualunque punto del suo modulo, tranne la freccia. Le attività non vengono toccate: quelle attive restano attive durante il blocco e dopo lo sblocco.
 
 1. **Controlli.** La politica di blocco deve essere "subito". Se non lo è non succede niente e il registro riceve `precondition_failed`.
 2. **Blocco.** "Schermata di blocco" chiama `SACLockScreenImmediate`. "Salvaschermo" avvia `ScreenSaverEngine`; se entro 5 secondi lo schermo non risulta bloccato, ripiega sul blocco diretto. Il blocco è confermato dalla notifica `com.apple.screenIsLocked` o dalla chiave `CGSSessionScreenIsLocked` della sessione grafica. Se non arriva nessuna conferma, il pannello mostra l'errore e il registro riceve `lock_failed`.
@@ -190,7 +192,7 @@ Lascia lo zip e il cask generato in `build/`.
 
 ## Registro di audit
 
-Percorso: `~/Library/Logs/ScreenISO/audit.jsonl`. "Apri registro" lo mostra nel Finder.
+Percorso: `~/Library/Logs/ScreenISO/audit.jsonl`. "Apri" accanto a "Registro di audit", dentro Sistema, lo mostra nel Finder.
 
 Il file è in sola aggiunta, con permessi `0600`. Ogni riga è un oggetto JSON indipendente, scritto con una singola `write` in `O_APPEND` seguita da `fsync`. Le chiavi sono in ordine alfabetico, gli orari in UTC ISO 8601 con i millisecondi.
 
@@ -221,7 +223,7 @@ log show --last 1h --info --predicate 'subsystem == "it.yellowtech.screeniso"'
 
 ## Note di sicurezza
 
-**API privata.** Il blocco diretto usa `SACLockScreenImmediate`, caricata con `dlopen` da `/System/Library/PrivateFrameworks/login.framework`. Non è documentata: un aggiornamento di macOS può rimuoverla o cambiarla. Il pannello verifica a ogni apertura che il simbolo sia risolvibile e, se non lo è, disattiva i pulsanti di blocco.
+**API privata.** Il blocco diretto usa `SACLockScreenImmediate`, caricata con `dlopen` da `/System/Library/PrivateFrameworks/login.framework`. Non è documentata: un aggiornamento di macOS può rimuoverla o cambiarla. Il pannello verifica a ogni apertura che il simbolo sia risolvibile e, se non lo è, disattiva il blocco e l'avvio del salvaschermo.
 
 **Regola sudoers.** `pmset disablesleep` richiede i privilegi di root. Poiché l'app è firmata ad-hoc, non può registrare un helper privilegiato con `SMAppService`; al suo posto c'è una regola sudoers mirata, installata in `/etc/sudoers.d/screeniso` con permessi `0440` e proprietario `root:wheel`:
 
@@ -231,7 +233,7 @@ log show --last 1h --info --predicate 'subsystem == "it.yellowtech.screeniso"'
 
 Consente all'utente che l'ha installata di eseguire senza password solo quei due comandi esatti, con quegli argomenti. Non consente altri argomenti di `pmset` né altri programmi. Il nome utente viene validato prima di scrivere la regola. L'installazione passa da un unico prompt di amministratore (`osascript ... with administrator privileges`). Il testo della regola è dentro il comando stesso, senza file temporanei che un altro processo potrebbe sostituire; root lo scrive con un nome che `sudo` ignora, lo verifica con `visudo -cf` e solo allora lo rinomina.
 
-Il pannello e `--status` controllano solo che il file della regola esista, senza invocare `sudo`: un tentativo `sudo -n` negato finisce nel log di sistema e sembrerebbe un'escalation fallita. La verifica vera (`sudo -n -l`, che non chiede password e non esegue nulla) avviene a ogni cambio dell'interruttore `SleepDisabled`.
+Il pannello e `--status` controllano solo che il file della regola esista, senza invocare `sudo`: un tentativo `sudo -n` negato finisce nel log di sistema e sembrerebbe un'escalation fallita. La verifica vera (`sudo -n -l`, che non chiede password e non esegue nulla) avviene a ogni cambio di Coperchio.
 
 **Firma ad-hoc.** L'app e i salvaschermi sono firmati ad-hoc, senza identità di sviluppatore né notarizzazione. L'integrità del bundle è verificabile con `codesign --verify --deep --strict build/ScreenISO.app`, ma la firma non identifica chi l'ha prodotto: chi installa l'app deve compilarla da sé o fidarsi di chi gliel'ha data.
 
@@ -247,11 +249,11 @@ Il pannello e `--status` controllano solo che il file della regola esista, senza
 - **Salvaschermo su macOS 26.** I salvaschermi di terze parti girano dentro il processo `legacyScreenSaver`, che ha bug noti segnalati da chi sviluppa salvaschermi. Su 26.6.2, con due display, l'host tiene in vita quattro istanze (due per display), le riavvia a ogni attivazione e ne crea altre due che rilascia allo stop: durante il blocco ne animano sei, anche se a schermo se ne vedono due. ScreenISO non fa uscire il processo (macOS lo rilancerebbe subito con un'istanza che anima senza essere a schermo): allo stop ogni istanza ferma il timer e libera le proprie risorse. Misurato su un MacBook Air M4 in un blocco di due minuti: 4,3% di un core durante il blocco, 0% prima e dopo. Il pulsante "Schermata di blocco" non dipende dal salvaschermo.
 - **Stato di Claude Code nel salvaschermo Clawd.** I file in `~/.claude/sessions/` non sono un'interfaccia documentata di Claude Code: il formato è stato letto dalla versione 2.1.331. Se una versione futura lo cambia, Clawd risulta sempre addormentato. Una sessione che aspetta un permesso risulta `waiting`, quindi anche in quel caso Clawd dorme. Una cartella di configurazione spostata con `CLAUDE_CONFIG_DIR` non viene letta. La lettura dall'interno di `legacyScreenSaver` è stata provata su macOS 26.6.2 con il salvaschermo installato: con una sessione `busy` il log riporta `working=1` e la sandbox non nega nessun accesso. I controlli di `Saver/verify.sh` invece caricano il bundle in un processo senza sandbox, con file di sessione finti.
 - **CPU del salvaschermo Clawd.** Si muove a 60 fotogrammi al secondo. Misurato con `Saver/verify.sh --soak` in una finestra 1470x956 su un MacBook Air M4: 1,2% di un core. Nel processo `legacyScreenSaver`, con le istanze in più descritte sopra, non è ancora stato misurato.
-- **Pulsante Salvaschermo.** Su macOS 26.6.2 `ScreenSaverEngine` con la password immediata porta a uno schermo che macOS segnala come bloccato (nel registro `lockMethod` è `screenSaver`). Se su un'altra versione non lo facesse, ScreenISO ripiega sul blocco diretto e il registro riporta `loginWindowFallback`.
+- **Modulo Salvaschermo.** Su macOS 26.6.2 `ScreenSaverEngine` con la password immediata porta a uno schermo che macOS segnala come bloccato (nel registro `lockMethod` è `screenSaver`). Se su un'altra versione non lo facesse, ScreenISO ripiega sul blocco diretto e il registro riporta `loginWindowFallback`.
 - **Scelta del salvaschermo.** Il formato dell'archivio degli sfondi non è documentato: è stato letto su macOS 26.6.2 e una versione futura può cambiarlo. La scrittura è stata provata su una copia dell'archivio vero, con 133 voci: cambiano solo quelle del salvaschermo. Non è ancora stata provata sull'archivio in uso, né su macOS 14 e 15, né su un Mac in cui sfondo e salvaschermo sono un'unica scelta.
-- **Salvaschermo selezionato.** macOS non offre un'API per sapere quale salvaschermo è scelto nelle Impostazioni. Per l'avviso del pannello ScreenISO cerca il nome dei propri bundle nell'archivio privato degli sfondi (`~/Library/Application Support/com.apple.wallpaper/Store/Index.plist`): è un controllo indicativo, che non disattiva il pulsante.
-- **Icona nella barra dei menu.** macOS legge la posizione di un'icona solo quando la crea, dalla preferenza non documentata `NSStatusItem Preferred Position Item-0` dell'app. Il pulsante "Mostra icona nella barra dei menu" scrive quella preferenza e riavvia l'app. Provato su macOS 26.6.2 con una barra piena: l'icona passa da dietro il notch a visibile, e al suo posto macOS nasconde l'icona più a sinistra di un'altra app. Togliere e rimettere l'icona senza riavviare non è praticabile: su macOS 26.6.2 blocca l'app.
+- **Salvaschermo selezionato.** macOS non offre un'API per sapere quale salvaschermo è scelto nelle Impostazioni. Il pannello legge la scelta dall'archivio privato degli sfondi (`~/Library/Application Support/com.apple.wallpaper/Store/Index.plist`), nello stesso formato descritto in "Scelta del salvaschermo"; `--status` cerca nello stesso file il nome dei bundle di ScreenISO. Sono controlli indicativi: non disattivano l'avvio del salvaschermo.
+- **Icona nella barra dei menu.** macOS legge la posizione di un'icona solo quando la crea, dalla preferenza non documentata `NSStatusItem Preferred Position Item-0` dell'app. Il pulsante "Mostra" scrive quella preferenza e riavvia l'app. Provato su macOS 26.6.2 con una barra piena: l'icona passa da dietro il notch a visibile, e al suo posto macOS nasconde l'icona più a sinistra di un'altra app. Togliere e rimettere l'icona senza riavviare non è praticabile: su macOS 26.6.2 blocca l'app.
 - **Aggiornamento dal pannello.** Vale solo per la copia in `/Applications` installata con Homebrew nel prefisso standard `/opt/homebrew`. La sequenza `brew update` e `brew upgrade` è stata provata in un prefisso Homebrew isolato, lanciata da un'app segnaposto firmata ad-hoc. Il percorso completo (clic, sostituzione dell'app in `/Applications`, riavvio) non è ancora stato provato su un'installazione reale: i test coprono il confronto delle versioni, lo stato mostrato nel pannello e le chiamate a `brew` con dei fake. `/Applications` può richiedere a ScreenISO il permesso Gestione app (Impostazioni di Sistema, Privacy e sicurezza). Se `brew` chiede la password di amministratore l'aggiornamento fallisce e il pannello mostra l'errore: in quel caso si aggiorna dal Terminale.
 - **Assertion `-s`.** `caffeinate -s` ha effetto solo con l'alimentatore collegato.
 - **Assertion `-u`.** Verificato su macOS 26.6.2 che l'assertion `UserIsActive` creata senza timeout resta attiva e senza scadenza; non è stata provata per ore.
-- **Regola sudoers.** Provata su macOS 26.6.2: la regola passa `visudo`, viene installata in `/etc/sudoers.d/screeniso` e l'interruttore imposta `disablesleep` a 1 e a 0. Non è verificato come `osascript` si comporta in tutti i casi di annullamento del prompt: l'app riconosce l'errore AppleScript `-128` come annullamento e tratta ogni altro codice come errore.
+- **Regola sudoers.** Provata su macOS 26.6.2: la regola passa `visudo`, viene installata in `/etc/sudoers.d/screeniso` e Coperchio imposta `disablesleep` a 1 e a 0. Non è verificato come `osascript` si comporta in tutti i casi di annullamento del prompt: l'app riconosce l'errore AppleScript `-128` come annullamento e tratta ogni altro codice come errore.

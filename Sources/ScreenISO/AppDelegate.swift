@@ -2,13 +2,11 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private var panelWindow: NSWindow?
-    private var saverPickerWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        model.openSaverPicker = { [weak self] in self?.showSaverPickerWindow() }
         model.launch()
         showPanelWindow()
     }
@@ -27,47 +25,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         AppLog.app.info("panel_window_shown")
     }
 
-    func showSaverPickerWindow() {
-        let window = saverPickerWindow ?? makeSaverPickerWindow()
-        saverPickerWindow = window
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
-        AppLog.app.info("saver_picker_shown")
-    }
-
-    // The videos would keep playing in a closed window: it is dropped, and built again when the picker is reopened.
-    func windowWillClose(_ notification: Notification) {
-        guard let window = notification.object as? NSWindow, window === saverPickerWindow else { return }
-        window.contentViewController = nil
-        saverPickerWindow = nil
-    }
-
-    private func makeSaverPickerWindow() -> NSWindow {
-        let hosting = NSHostingController(rootView: ScreenSaverPickerView(model: model))
-        hosting.sizingOptions = []
-        let window = NSWindow(contentViewController: hosting)
-        window.title = Labels.saverPickerWindowTitle
-        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-        window.setContentSize(ScreenSaverPickerView.idealSize)
-        window.contentMinSize = ScreenSaverPickerView.minSize
-        window.isReleasedWhenClosed = false
-        window.delegate = self
-        window.center()
-        return window
-    }
-
     private func makePanelWindow() -> NSWindow {
-        let hosting = NSHostingController(rootView: PanelView(model: model))
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: PanelView.width, height: PanelView.idealHeight),
+            styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
+        let panel = PanelView(model: model) { [weak window] height in
+            window?.setContentHeightKeepingTop(height)
+        }
+        let hosting = NSHostingController(rootView: panel.background(WindowMaterial().ignoresSafeArea()))
         // The panel is a ScrollView with no intrinsic height: left to SwiftUI, the window collapses to its title bar.
         hosting.sizingOptions = []
-        let window = NSWindow(contentViewController: hosting)
+        window.contentViewController = hosting
         window.title = "ScreenISO"
-        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.titlebarAppearsTransparent = true
+        window.isOpaque = false
+        window.backgroundColor = .clear
         window.setContentSize(NSSize(width: PanelView.width, height: PanelView.idealHeight))
-        window.contentMinSize = NSSize(width: PanelView.width, height: PanelView.minHeight)
-        window.contentMaxSize = NSSize(width: PanelView.width, height: PanelView.maxHeight)
         window.isReleasedWhenClosed = false
         window.center()
         return window
+    }
+}
+
+extension NSWindow {
+    /// `height` is the one of the panel, below the title bar that covers the content view.
+    fileprivate func setContentHeightKeepingTop(_ height: CGFloat) {
+        let titleBarHeight = frame.height - contentLayoutRect.height
+        let newHeight = height + titleBarHeight
+        guard abs(newHeight - frame.height) > 0.5 else { return }
+        setFrame(
+            NSRect(x: frame.minX, y: frame.maxY - newHeight, width: frame.width, height: newHeight), display: true)
     }
 }

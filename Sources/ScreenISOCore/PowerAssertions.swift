@@ -8,6 +8,10 @@ public enum PowerAssertionKind: String, Codable, CaseIterable, Comparable, Senda
     case preventDiskIdle
     case userIsActive
 
+    /// What keeps the display on and the processes running while the lid is open. macOS does not idle sleep with the
+    /// display on; `-i` covers the cases in which the display turns off anyway.
+    public static let keepAwake: Set<PowerAssertionKind> = [.preventDisplaySleep, .preventIdleSystemSleep]
+
     /// IOKit assertion type name passed to `IOPMAssertionCreateWithName`.
     public var assertionType: String {
         switch self {

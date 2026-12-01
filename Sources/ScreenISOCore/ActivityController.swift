@@ -118,9 +118,15 @@ public final class ActivityController {
 
     /// Switches every assertion on or off, auditing each real change. All of them are attempted even when one fails.
     public func setAllAssertions(active: Bool) throws {
+        try setAssertions(Set(PowerAssertionKind.allCases), active: active)
+    }
+
+    /// Switches some assertions on or off and leaves the others as they are. All of them are attempted even when one
+    /// fails.
+    public func setAssertions(_ kinds: Set<PowerAssertionKind>, active: Bool) throws {
         lastError = nil
         var errors: [ScreenISOError] = []
-        for kind in PowerAssertionKind.allCases {
+        for kind in kinds.sorted() {
             do {
                 try setAssertion(kind, active: active)
             } catch {

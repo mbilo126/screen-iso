@@ -44,6 +44,14 @@ Produce `build/ScreenISO.app`, che contiene:
 
 Lo script `scripts/bundle.sh` si ferma al primo passo che fallisce. La firma è ad-hoc: prima il salvaschermo annidato, poi l'app, infine `codesign --verify --deep --strict`.
 
+I salvaschermi hanno un controllo a parte, che li carica fuori dallo schermo, ne verifica il disegno e il ciclo di vita e salva i PNG in `Saver/build/renders` e `Saver/build/renders-clawd`:
+
+```sh
+./Saver/verify.sh --no-video
+```
+
+Senza `--no-video` produce anche `Saver/build/preview.mp4` e `Saver/build/preview-clawd.mp4` (serve `ffmpeg`); con `--soak` misura la CPU in una finestra a schermo per 30 secondi per salvaschermo. Non installa niente e non avvia `ScreenSaverEngine`.
+
 Gli altri comandi:
 
 ```sh
@@ -134,6 +142,20 @@ I pulsanti "Schermata di blocco" e "Salvaschermo" bloccano subito lo schermo. Le
 
 Vengono registrati solo i blocchi avviati dal pannello, non quelli fatti con la scorciatoia di macOS o partiti per inattività.
 
+### Salvaschermo ScreenISO Clawd
+
+Clawd, la mascotte di Claude Code disegnata a celle come nel banner del terminale, rimbalza sullo schermo come il logo dei lettori DVD: sempre a 45 gradi, girando sui bordi. Al centro c'è l'ora in SF Pro Expanded Thin, larga e sottile, con cifre a larghezza fissa e un leggero alone, color crema su fondo scuro. Sotto Clawd compare "Working…" con lo spinner di Claude Code finché almeno una sessione di Claude Code sta lavorando; altrimenti in alto a destra di Clawd compaiono delle z bianche, ognuna più grande e più in alto della precedente: z, poi zz, poi zzz, e si ricomincia, un passo ogni 0,6 secondi.
+
+Lo stato viene dai file che Claude Code tiene in `~/.claude/sessions/`, uno per processo, con il `pid` e uno `status` che vale `busy`, `idle` o `waiting` (in attesa di un permesso). Conta come "Working" solo `busy`, e solo se il processo esiste ancora: un file rimasto da un processo terminato viene ignorato. I file vengono letti ogni 2 secondi, mai scritti. Vale per le sessioni da terminale come per quelle dell'app desktop di Claude, che scrivono gli stessi file.
+
+Il salvaschermo gira nel processo `legacyScreenSaver`, che è in sandbox ma ha accesso in lettura a tutto il disco (`com.apple.security.temporary-exception.files.absolute-path.read-only` su `/`). Dentro la sandbox `NSHomeDirectory()` è la cartella del container, per questo la home viene letta dal database degli utenti (`getpwuid`).
+
+I log vanno nel log unificato con subsystem `it.yellowtech.screeniso.clawd`:
+
+```sh
+log show --last 1h --info --predicate 'subsystem == "it.yellowtech.screeniso.clawd"'
+```
+
 ## Rilascio
 
 La versione sta in `Resources/Info.plist` (`CFBundleShortVersionString`). Per pubblicarne una nuova si aggiorna quel valore, si committa su `main` e si esegue:
@@ -211,6 +233,8 @@ Il pannello e `--status` controllano solo che il file della regola esista, senza
 - **Schermo spento.** Senza `-d` o `-u` macOS spegne lo schermo dopo il tempo impostato per l'inattività, anche con il salvaschermo in corso. Il Mac resta sveglio se è attiva `-i`, `-s` o `SleepDisabled`: in una prova di 40 minuti con `-i` e `-s` lo schermo si è spento dopo 10 minuti e i processi hanno continuato a lavorare.
 - **Computer use.** Con lo schermo bloccato macOS non accetta input sintetico e non permette di leggere lo schermo. Un processo che controlla il Mac tramite mouse, tastiera o screenshot non funziona a schermo bloccato; un processo che lavora da terminale sì.
 - **Salvaschermo su macOS 26.** I salvaschermi di terze parti girano dentro il processo `legacyScreenSaver`, che ha bug noti segnalati da chi sviluppa salvaschermi. Su 26.6.2, con due display, l'host tiene in vita quattro istanze (due per display), le riavvia a ogni attivazione e ne crea altre due che rilascia allo stop: durante il blocco ne animano sei, anche se a schermo se ne vedono due. ScreenISO non fa uscire il processo (macOS lo rilancerebbe subito con un'istanza che anima senza essere a schermo): allo stop ogni istanza ferma il timer e libera le proprie risorse. Misurato su un MacBook Air M4 in un blocco di due minuti: 4,3% di un core durante il blocco, 0% prima e dopo. Il pulsante "Schermata di blocco" non dipende dal salvaschermo.
+- **Stato di Claude Code nel salvaschermo Clawd.** I file in `~/.claude/sessions/` non sono un'interfaccia documentata di Claude Code: il formato è stato letto dalla versione 2.1.331. Se una versione futura lo cambia, Clawd risulta sempre addormentato. Una sessione che aspetta un permesso risulta `waiting`, quindi anche in quel caso Clawd dorme. Una cartella di configurazione spostata con `CLAUDE_CONFIG_DIR` non viene letta. La lettura dall'interno di `legacyScreenSaver` è stata provata su macOS 26.6.2 con il salvaschermo installato: con una sessione `busy` il log riporta `working=1` e la sandbox non nega nessun accesso. I controlli di `Saver/verify.sh` invece caricano il bundle in un processo senza sandbox, con file di sessione finti.
+- **CPU del salvaschermo Clawd.** Si muove a 60 fotogrammi al secondo. Misurato con `Saver/verify.sh --soak` in una finestra 1470x956 su un MacBook Air M4: 1,2% di un core. Nel processo `legacyScreenSaver`, con le istanze in più descritte sopra, non è ancora stato misurato.
 - **Pulsante Salvaschermo.** Su macOS 26.6.2 `ScreenSaverEngine` con la password immediata porta a uno schermo che macOS segnala come bloccato (nel registro `lockMethod` è `screenSaver`). Se su un'altra versione non lo facesse, ScreenISO ripiega sul blocco diretto e il registro riporta `loginWindowFallback`.
 - **Salvaschermo selezionato.** macOS non offre un'API per sapere quale salvaschermo è scelto nelle Impostazioni. ScreenISO cerca il nome del proprio bundle nell'archivio privato degli sfondi (`~/Library/Application Support/com.apple.wallpaper/Store/Index.plist`): è un controllo indicativo, che non disattiva il pulsante.
 - **Icona nella barra dei menu.** macOS legge la posizione di un'icona solo quando la crea, dalla preferenza non documentata `NSStatusItem Preferred Position Item-0` dell'app. Il pulsante "Mostra icona nella barra dei menu" scrive quella preferenza e riavvia l'app. Provato su macOS 26.6.2 con una barra piena: l'icona passa da dietro il notch a visibile, e al suo posto macOS nasconde l'icona più a sinistra di un'altra app. Togliere e rimettere l'icona senza riavviare non è praticabile: su macOS 26.6.2 blocca l'app.

@@ -28,8 +28,8 @@ cask "screeniso" do
   ]
 
   caveats <<~EOS
-    The SleepDisabled switch installs a sudoers rule in /etc/sudoers.d/screeniso.
-    Remove it from the panel ("Rimuovi regola sudoers") before uninstalling, or run:
+    Coperchio (pmset disablesleep) needs a sudoers rule in /etc/sudoers.d/screeniso.
+    Remove it from the panel (Sistema, "Rimuovi" next to "Regola sudoers") before uninstalling, or run:
       sudo rm /etc/sudoers.d/screeniso
   EOS
 end

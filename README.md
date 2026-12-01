@@ -85,13 +85,13 @@ Installa `ScreenISO.app` in `/Applications` da una release di questo repository.
 brew update && brew upgrade --cask screeniso
 ```
 
-La copia installata con Homebrew controlla da sola se c'è una versione nuova: all'avvio e poi una volta al giorno legge la versione scritta nel cask del tap. È una richiesta HTTPS a `raw.githubusercontent.com` che non invia dati dell'utente e non lascia cookie né cache. Quando la versione nel tap è più recente, il pannello mostra il pulsante "Aggiorna alla <versione>", che esegue `brew upgrade --cask mbilo126/screeniso/screeniso` e riavvia ScreenISO. Niente viene installato senza quel clic: il riavvio spegne le opzioni di `caffeinate` attive, che vanno riattivate; `SleepDisabled` resta com'è.
+In alternativa si aggiorna dal pannello, senza Terminale. L'ultima riga del pannello mostra la versione in esecuzione e dice se è l'ultima disponibile. La copia installata con Homebrew lo controlla da sola: all'avvio, una volta al giorno e all'apertura del pannello se l'ultimo controllo riuscito ha più di un'ora o se l'ultimo è fallito. Il pulsante di ricarica in alto controlla subito. Il controllo legge la versione scritta nel cask del tap, con una richiesta HTTPS a `raw.githubusercontent.com` che non invia dati dell'utente e non lascia cookie né cache. Quando la versione nel tap è più recente, accanto alla versione compare il pulsante "Aggiorna", che esegue `brew update` e `brew upgrade --cask mbilo126/screeniso/screeniso` e riavvia ScreenISO. `brew update` aggiorna anche gli altri tap dell'utente e serve perché `brew upgrade` da solo può non rileggere il tap e lasciare la versione vecchia. Niente viene installato senza quel clic: il riavvio spegne le opzioni di `caffeinate` attive, che vanno riattivate; `SleepDisabled` resta com'è. Se il controllo non riesce la riga lo dice e offre "Riprova".
 
 Prima di disinstallare, togli la regola sudoers dal pannello ("Rimuovi regola sudoers"): `brew uninstall` non la rimuove.
 
 ### Dal sorgente
 
-Dopo `make build`, copia `build/ScreenISO.app` in `/Applications`. Un'app compilata in locale non ha l'attributo di quarantena, quindi Gatekeeper non la blocca. Se copi a mano l'app compilata su un altro Mac, macOS la blocca al primo avvio: va autorizzata da Impostazioni di Sistema, Privacy e sicurezza, "Apri comunque". Una copia compilata dal sorgente non controlla gli aggiornamenti: si aggiorna con `git pull` e `make build`.
+Dopo `make build`, copia `build/ScreenISO.app` in `/Applications`. Un'app compilata in locale non ha l'attributo di quarantena, quindi Gatekeeper non la blocca. Se copi a mano l'app compilata su un altro Mac, macOS la blocca al primo avvio: va autorizzata da Impostazioni di Sistema, Privacy e sicurezza, "Apri comunque". Una copia compilata dal sorgente mostra la versione ma non controlla gli aggiornamenti: si aggiorna con `git pull` e `make build`.
 
 ### Dopo l'installazione
 
@@ -101,7 +101,7 @@ Quando la barra dei menu è piena macOS non disegna le icone che non ci stanno, 
 
 ## Primo avvio
 
-Il pannello ha due sezioni, Attività e Blocco. Quello che manca compare come avviso dentro la sezione che ne ha bisogno.
+Il pannello ha due sezioni, Attività e Blocco, e in fondo la riga della versione. Quello che manca compare come avviso dentro la sezione che ne ha bisogno.
 
 1. **Password subito al blocco.** Se macOS concede un ritardo prima di chiedere la password, lo schermo bloccato potrebbe riaprirsi senza autenticazione. Finché è così i due pulsanti di blocco restano disattivati. ScreenISO non modifica questa impostazione: "Apri Impostazioni Schermata di blocco" apre il pannello delle Impostazioni di Sistema, dove la richiesta della password dopo l'avvio del salvaschermo o lo spegnimento dello schermo va impostata su "Immediatamente". Tornando al pannello di ScreenISO l'avviso sparisce.
 
@@ -225,7 +225,7 @@ Il pannello e `--status` controllano solo che il file della regola esista, senza
 
 **Installazione con Homebrew.** Il cask toglie l'attributo di quarantena dall'app dopo averla installata (`xattr -cr`), perché senza notarizzazione Gatekeeper ne bloccherebbe l'avvio. In questo modo macOS non controlla l'app: l'unica verifica è lo `sha256` dello zip scritto nel cask, che garantisce che il file scaricato sia quello pubblicato nella release, non chi l'ha compilato. Chi non vuole fidarsi del binario può compilare dal sorgente.
 
-**Aggiornamenti.** Il controllo legge solo la versione scritta nel cask del tap. L'installazione passa da `brew upgrade`, quindi dalla stessa verifica dell'installazione: lo `sha256` dello zip scritto nel cask. ScreenISO non scarica e non sostituisce file per conto suo. Chi controlla il tap decide che cosa viene installato: per questo l'aggiornamento parte solo su richiesta.
+**Aggiornamenti.** Il controllo legge solo la versione scritta nel cask del tap. L'installazione passa da `brew update` e `brew upgrade`, quindi dalla stessa verifica dell'installazione: lo `sha256` dello zip scritto nel cask. ScreenISO non scarica e non sostituisce file per conto suo. Chi controlla il tap decide che cosa viene installato: per questo l'aggiornamento parte solo su richiesta.
 
 ## Limiti noti
 
@@ -238,7 +238,7 @@ Il pannello e `--status` controllano solo che il file della regola esista, senza
 - **Pulsante Salvaschermo.** Su macOS 26.6.2 `ScreenSaverEngine` con la password immediata porta a uno schermo che macOS segnala come bloccato (nel registro `lockMethod` è `screenSaver`). Se su un'altra versione non lo facesse, ScreenISO ripiega sul blocco diretto e il registro riporta `loginWindowFallback`.
 - **Salvaschermo selezionato.** macOS non offre un'API per sapere quale salvaschermo è scelto nelle Impostazioni. ScreenISO cerca il nome del proprio bundle nell'archivio privato degli sfondi (`~/Library/Application Support/com.apple.wallpaper/Store/Index.plist`): è un controllo indicativo, che non disattiva il pulsante.
 - **Icona nella barra dei menu.** macOS legge la posizione di un'icona solo quando la crea, dalla preferenza non documentata `NSStatusItem Preferred Position Item-0` dell'app. Il pulsante "Mostra icona nella barra dei menu" scrive quella preferenza e riavvia l'app. Provato su macOS 26.6.2 con una barra piena: l'icona passa da dietro il notch a visibile, e al suo posto macOS nasconde l'icona più a sinistra di un'altra app. Togliere e rimettere l'icona senza riavviare non è praticabile: su macOS 26.6.2 blocca l'app.
-- **Aggiornamento dal pannello.** Vale solo per la copia in `/Applications` installata con Homebrew nel prefisso standard `/opt/homebrew`. Il percorso completo (clic, `brew upgrade`, riavvio) non è ancora stato provato su un'installazione reale: i test coprono il confronto delle versioni e la chiamata a `brew` con dei fake. Se `brew` chiede la password di amministratore l'aggiornamento fallisce e il pannello mostra l'errore: in quel caso si aggiorna dal Terminale.
+- **Aggiornamento dal pannello.** Vale solo per la copia in `/Applications` installata con Homebrew nel prefisso standard `/opt/homebrew`. La sequenza `brew update` e `brew upgrade` è stata provata in un prefisso Homebrew isolato, lanciata da un'app segnaposto firmata ad-hoc. Il percorso completo (clic, sostituzione dell'app in `/Applications`, riavvio) non è ancora stato provato su un'installazione reale: i test coprono il confronto delle versioni, lo stato mostrato nel pannello e le chiamate a `brew` con dei fake. `/Applications` può richiedere a ScreenISO il permesso Gestione app (Impostazioni di Sistema, Privacy e sicurezza). Se `brew` chiede la password di amministratore l'aggiornamento fallisce e il pannello mostra l'errore: in quel caso si aggiorna dal Terminale.
 - **Assertion `-s`.** `caffeinate -s` ha effetto solo con l'alimentatore collegato.
 - **Assertion `-u`.** Verificato su macOS 26.6.2 che l'assertion `UserIsActive` creata senza timeout resta attiva e senza scadenza; non è stata provata per ore.
 - **Regola sudoers.** Provata su macOS 26.6.2: la regola passa `visudo`, viene installata in `/etc/sudoers.d/screeniso` e l'interruttore imposta `disablesleep` a 1 e a 0. Non è verificato come `osascript` si comporta in tutti i casi di annullamento del prompt: l'app riconosce l'errore AppleScript `-128` come annullamento e tratta ogni altro codice come errore.

@@ -39,6 +39,7 @@ struct PanelView: View {
 
     private func refresh() {
         Task { await model.refreshStatus() }
+        Task { await model.updates.checkIfStale() }
     }
 }
 
@@ -59,15 +60,14 @@ struct PanelContent: View {
             if let error = model.displayedError {
                 NoticeLine(kind: .error, text: error.message)
             }
-            if let version = model.availableUpdate {
-                UpdateNotice(model: model, version: version)
-            }
             if model.menuBarIconHidden {
                 MenuBarIconNotice(model: model)
             }
             systemContent
             Divider()
             footer
+            Divider()
+            VersionSection(model: model)
         }
         .padding(16)
     }
@@ -83,6 +83,7 @@ struct PanelContent: View {
             } else {
                 Button {
                     refresh()
+                    Task { await model.updates.check() }
                 } label: {
                     Image(systemName: "arrow.clockwise")
                 }
@@ -128,18 +129,81 @@ struct PanelContent: View {
     }
 }
 
-private struct UpdateNotice: View {
+private struct VersionSection: View {
     let model: AppModel
-    let version: AppVersion
+
+    private var updates: UpdateMonitor { model.updates }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            NoticeLine(kind: .info, text: Labels.updateNotice(version))
-            Button(Labels.updateButtonTitle(version)) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                statusIcon
+                Text(Labels.versionLine(running: updates.runningVersion, state: updates.state))
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                Spacer(minLength: 0)
+                action
+            }
+            if updates.availableVersion != nil {
+                Text(Labels.updateNotice)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.callout)
+        .help(help)
+    }
+
+    @ViewBuilder
+    private var statusIcon: some View {
+        switch updates.state {
+        case .checking:
+            ProgressView()
+                .controlSize(.mini)
+        case .notManaged:
+            icon("info.circle")
+        case .upToDate:
+            icon("checkmark.circle.fill", color: .green)
+        case .available:
+            icon("arrow.down.circle.fill", color: .accentColor)
+        case .failed:
+            Image(systemName: "exclamationmark.triangle.fill")
+                .symbolRenderingMode(.multicolor)
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private var action: some View {
+        switch updates.state {
+        case .available:
+            Button(Labels.updateButtonTitle) {
                 Task { await model.installUpdate() }
             }
+            .buttonStyle(.borderedProminent)
             .disabled(model.isBusy)
+        case .failed:
+            Button("Riprova") {
+                Task { await updates.check() }
+            }
+        case .notManaged, .checking, .upToDate:
+            EmptyView()
         }
+    }
+
+    private var help: String {
+        switch updates.state {
+        case .notManaged: Labels.updateNotManagedHelp
+        case .failed(let error): error.message
+        case .checking, .upToDate, .available: ""
+        }
+    }
+
+    private func icon(_ name: String, color: Color = .secondary) -> some View {
+        Image(systemName: name)
+            .foregroundStyle(color)
+            .accessibilityHidden(true)
     }
 }
 

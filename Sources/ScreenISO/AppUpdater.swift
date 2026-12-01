@@ -114,18 +114,28 @@ struct AppUpdater: Sendable {
         return published > running ? published : nil
     }
 
-    /// Runs `brew upgrade` for the cask. Started from inside the app, `brew` does not quit it: the caller restarts.
+    /// Runs `brew update` and `brew upgrade` for the cask. Started from inside the app, `brew` does not quit it: the
+    /// caller restarts.
     func install() async throws {
-        let output = try await runner.run(Self.brewPath, arguments: ["upgrade", "--cask", Self.caskName])
-        guard output.exitCode == 0 else {
-            throw AppError.updateInstallFailed(message: Self.lastLines(of: output.stderr))
+        // `brew upgrade` alone skips the tap when auto-update is disabled or ran less than five minutes ago: it then
+        // takes the old version for the latest one and exits with 0.
+        let update = try await runner.run(Self.brewPath, arguments: ["update"])
+        if update.exitCode != 0 {
+            // Also the outcome when any other tap of the user cannot be fetched, with this one refreshed all the same.
+            AppLog.app.error("brew_update_failed exit_code=\(update.exitCode, privacy: .public)")
+        }
+        let upgrade = try await runner.run(Self.brewPath, arguments: ["upgrade", "--cask", Self.caskName])
+        guard upgrade.exitCode == 0 else {
+            throw AppError.updateInstallFailed(message: Self.lastLines(of: upgrade.stderr))
         }
         // `brew` also exits with 0 when it finds nothing to upgrade.
         let installed = try versionOnDisk()
         guard let installedVersion = AppVersion(installed), let running = AppVersion(runningVersion),
             installedVersion > running
         else {
-            throw AppError.updateInstallFailed(message: "brew ha lasciato installata la versione \(installed)")
+            let outcome = "brew ha lasciato installata la versione \(installed)"
+            throw AppError.updateInstallFailed(
+                message: update.exitCode == 0 ? outcome : "\(outcome). \(Self.lastLines(of: update.stderr))")
         }
     }
 

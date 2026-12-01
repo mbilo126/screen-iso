@@ -9,12 +9,21 @@ enum Labels {
     static let menuBarIconHiddenNotice =
         "L'icona di ScreenISO non è visibile nella barra dei menu: la barra è piena. Il pulsante riavvia ScreenISO e mette l'icona accanto a quelle di sistema. Le opzioni di caffeinate attive vengono spente."
 
-    static func updateButtonTitle(_ version: AppVersion) -> String {
-        "Aggiorna alla \(version)"
-    }
+    static let updateButtonTitle = "Aggiorna"
+    static let updateNotice =
+        "L'aggiornamento passa da Homebrew e riavvia ScreenISO: le opzioni di caffeinate attive vengono spente."
+    static let updateNotManagedHelp =
+        "ScreenISO controlla e installa gli aggiornamenti solo per la copia in Applicazioni installata con Homebrew"
 
-    static func updateNotice(_ version: AppVersion) -> String {
-        "È disponibile ScreenISO \(version). L'aggiornamento passa da Homebrew e riavvia ScreenISO: le opzioni di caffeinate attive vengono spente."
+    static func versionLine(running: String, state: UpdateMonitor.State) -> String {
+        let version = running.isEmpty ? "Versione sconosciuta" : "Versione \(running)"
+        return switch state {
+        case .notManaged: "\(version), non installata con Homebrew"
+        case .checking: "\(version), controllo degli aggiornamenti"
+        case .upToDate: "\(version), è l'ultima disponibile"
+        case .available(let latest): "\(version), disponibile la \(latest)"
+        case .failed: "\(version), controllo non riuscito"
+        }
     }
 
     static func title(of kind: PowerAssertionKind) -> String {

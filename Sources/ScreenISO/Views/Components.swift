@@ -18,7 +18,6 @@ struct NoticeLine: View {
     enum Kind {
         case error
         case warning
-        case info
     }
 
     let kind: Kind
@@ -40,7 +39,6 @@ struct NoticeLine: View {
         switch kind {
         case .error: "xmark.octagon.fill"
         case .warning: "exclamationmark.triangle.fill"
-        case .info: "info.circle"
         }
     }
 }

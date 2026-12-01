@@ -52,10 +52,20 @@ struct AppUpdaterTests {
         """
     }
 
+    /// Answers each `brew` subcommand with its own output.
+    struct BrewRunner: CommandRunning {
+        var update = CommandOutput(exitCode: 0, stdout: "", stderr: "")
+        var upgrade = CommandOutput(exitCode: 0, stdout: "", stderr: "")
+
+        func run(_ executable: String, arguments: [String]) async throws -> CommandOutput {
+            arguments.first == "update" ? update : upgrade
+        }
+    }
+
     static func updater(
         running: String = "0.1.2",
         published: String = "0.1.3",
-        runner: RecordingRunner = RecordingRunner(),
+        runner: any CommandRunning = RecordingRunner(),
         onDisk: String = "0.1.3"
     ) -> AppUpdater {
         AppUpdater(
@@ -108,20 +118,44 @@ struct AppUpdaterTests {
         }
     }
 
-    @Test("the update is one brew upgrade of the cask by its full name")
+    @Test("the tap is refreshed before the cask is upgraded by its full name")
     func install() async throws {
         let runner = RecordingRunner()
 
         try await Self.updater(runner: runner).install()
 
         #expect(
-            await runner.commands == [["/opt/homebrew/bin/brew", "upgrade", "--cask", "mbilo126/screeniso/screeniso"]]
+            await runner.commands == [
+                ["/opt/homebrew/bin/brew", "update"],
+                ["/opt/homebrew/bin/brew", "upgrade", "--cask", "mbilo126/screeniso/screeniso"],
+            ]
         )
+    }
+
+    @Test("another tap that cannot be fetched does not stop the update")
+    func unrelatedTapFailure() async throws {
+        let runner = BrewRunner(
+            update: CommandOutput(exitCode: 1, stdout: "", stderr: "Error: Fetching other failed!\n"))
+
+        try await Self.updater(runner: runner).install()
+    }
+
+    @Test("a failed refresh is reported when nothing newer was installed")
+    func refreshFailure() async {
+        let runner = BrewRunner(update: CommandOutput(exitCode: 1, stdout: "", stderr: "Error: no network\n"))
+
+        await #expect(
+            throws: AppError.updateInstallFailed(
+                message: "brew ha lasciato installata la versione 0.1.2. Error: no network")
+        ) {
+            try await Self.updater(runner: runner, onDisk: "0.1.2").install()
+        }
     }
 
     @Test("a brew failure carries the end of its error output")
     func brewFailure() async {
-        let runner = RecordingRunner(exitCode: 1, stderr: "Error: permission denied\n")
+        let runner = BrewRunner(
+            upgrade: CommandOutput(exitCode: 1, stdout: "", stderr: "Error: permission denied\n"))
 
         await #expect(throws: AppError.updateInstallFailed(message: "Error: permission denied")) {
             try await Self.updater(runner: runner).install()
@@ -178,12 +212,143 @@ struct AppUpdaterTests {
         #expect(try AppUpdater.readVersion(ofAppAt: app.path) == "0.1.3")
     }
 
+}
+
+@Suite("Update monitor")
+@MainActor
+struct UpdateMonitorTests {
+    /// Publishes a version, or fails when there is none, and counts the requests.
+    actor SwitchableFeed: UpdateFeedFetching {
+        private(set) var requests = 0
+        private var version: String?
+
+        init(version: String?) {
+            self.version = version
+        }
+
+        func publish(_ version: String?) {
+            self.version = version
+        }
+
+        func fetchCask() async throws -> String {
+            requests += 1
+            guard let version else { throw AppError.updateCheckFailed(message: "offline") }
+            return AppUpdaterTests.cask(version: version)
+        }
+    }
+
+    @MainActor
+    final class Clock {
+        var date = Date(timeIntervalSince1970: 0)
+    }
+
+    static let offline = DisplayedError(AppError.updateCheckFailed(message: "offline"))
+
+    static func monitor(feed: SwitchableFeed, clock: Clock = Clock()) -> UpdateMonitor {
+        var updater = AppUpdaterTests.updater()
+        updater.feed = feed
+        return UpdateMonitor(updater: updater, now: { clock.date })
+    }
+
+    static func available(_ version: String) throws -> UpdateMonitor.State {
+        .available(try #require(AppVersion(version)))
+    }
+
+    @Test("the panel knows the running version before the first check ends")
+    func beforeFirstCheck() {
+        let monitor = Self.monitor(feed: SwitchableFeed(version: "0.1.3"))
+        #expect(monitor.runningVersion == "0.1.2")
+        #expect(monitor.state == .checking)
+        #expect(monitor.availableVersion == nil)
+    }
+
+    @Test("a newer version in the tap is available")
+    func newer() async throws {
+        let monitor = Self.monitor(feed: SwitchableFeed(version: "0.1.3"))
+        await monitor.check()
+        #expect(monitor.state == (try Self.available("0.1.3")))
+        #expect(monitor.availableVersion == AppVersion("0.1.3"))
+    }
+
+    @Test("without a newer version the running one is the latest")
+    func upToDate() async {
+        let monitor = Self.monitor(feed: SwitchableFeed(version: "0.1.2"))
+        await monitor.check()
+        #expect(monitor.state == .upToDate)
+    }
+
+    @Test("a failed check is never shown as up to date, and the next one recovers")
+    func failure() async {
+        let feed = SwitchableFeed(version: "0.1.2")
+        let monitor = Self.monitor(feed: feed)
+        await monitor.check()
+        await feed.publish(nil)
+        await monitor.check()
+        #expect(monitor.state == .failed(Self.offline))
+
+        await feed.publish("0.1.2")
+        await monitor.checkIfStale()
+        #expect(monitor.state == .upToDate)
+    }
+
+    @Test("an update already found survives a failed check")
+    func availableSurvivesFailure() async throws {
+        let feed = SwitchableFeed(version: "0.1.3")
+        let monitor = Self.monitor(feed: feed)
+        await monitor.check()
+        await feed.publish(nil)
+        await monitor.check()
+        #expect(monitor.state == (try Self.available("0.1.3")))
+    }
+
+    @Test("opening the panel asks again only when the answer is old")
+    func staleness() async throws {
+        let feed = SwitchableFeed(version: "0.1.2")
+        let clock = Clock()
+        let monitor = Self.monitor(feed: feed, clock: clock)
+
+        await monitor.checkIfStale()
+        clock.date += UpdateMonitor.maxAge - 1
+        await monitor.checkIfStale()
+        #expect(await feed.requests == 1)
+
+        await feed.publish("0.1.3")
+        clock.date += 1
+        await monitor.checkIfStale()
+        #expect(await feed.requests == 2)
+        #expect(monitor.state == (try Self.available("0.1.3")))
+    }
+
+    @Test("a copy that Homebrew did not install never uses the network")
+    func notManaged() async {
+        let feed = SwitchableFeed(version: "0.1.3")
+        var updater = AppUpdaterTests.updater()
+        updater.feed = feed
+        updater.fileExists = { _ in false }
+        let monitor = UpdateMonitor(updater: updater)
+
+        await monitor.watch()
+        await monitor.check()
+        await monitor.checkIfStale()
+
+        #expect(monitor.state == .notManaged)
+        #expect(await feed.requests == 0)
+    }
+
+    @Test("the version line says whether the running version is the latest one")
+    func versionLine() throws {
+        let line = { Labels.versionLine(running: "0.1.2", state: $0) }
+        #expect(line(.upToDate) == "Versione 0.1.2, è l'ultima disponibile")
+        #expect(line(try Self.available("0.1.3")) == "Versione 0.1.2, disponibile la 0.1.3")
+        #expect(line(.checking) == "Versione 0.1.2, controllo degli aggiornamenti")
+        #expect(line(.failed(Self.offline)) == "Versione 0.1.2, controllo non riuscito")
+        #expect(line(.notManaged) == "Versione 0.1.2, non installata con Homebrew")
+        #expect(Labels.versionLine(running: "", state: .notManaged).hasPrefix("Versione sconosciuta"))
+    }
+
     @Test("the notice says that the update restarts the app and what it switches off")
-    func notice() throws {
-        let version = try #require(AppVersion("0.1.3"))
-        #expect(Labels.updateButtonTitle(version) == "Aggiorna alla 0.1.3")
-        #expect(Labels.updateNotice(version).contains("0.1.3"))
-        #expect(Labels.updateNotice(version).contains("riavvia"))
-        #expect(Labels.updateNotice(version).contains("caffeinate"))
+    func notice() {
+        #expect(Labels.updateNotice.contains("riavvia"))
+        #expect(Labels.updateNotice.contains("caffeinate"))
     }
 }

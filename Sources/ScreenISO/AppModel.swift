@@ -6,9 +6,8 @@ import ScreenISOCore
 @MainActor
 @Observable
 final class AppModel {
-    static let updateCheckInterval: Duration = .seconds(86_400)
-
     let controller: ActivityController
+    let updates: UpdateMonitor
 
     private(set) var status: SystemStatus?
     private(set) var statusError: DisplayedError?
@@ -20,14 +19,12 @@ final class AppModel {
     /// The value just requested from the SleepDisabled switch, shown until the system status is read again.
     private(set) var pendingSleepDisabled: Bool?
     private(set) var menuBarIconHidden = false
-    private(set) var availableUpdate: AppVersion?
 
     @ObservationIgnored private let statusReader: SystemStatusReader
     @ObservationIgnored private let sudoersInstaller: any SudoersRuleInstalling
     @ObservationIgnored private let saverInstaller: ScreenSaverInstaller
     @ObservationIgnored private let menuBarIcon: MenuBarIcon
     @ObservationIgnored private let relauncher: AppRelauncher
-    @ObservationIgnored private let updater: AppUpdater
     @ObservationIgnored private var launched = false
 
     init(
@@ -37,7 +34,7 @@ final class AppModel {
         saverInstaller: ScreenSaverInstaller = ScreenSaverInstaller(),
         menuBarIcon: MenuBarIcon = MenuBarIcon(),
         relauncher: AppRelauncher = AppRelauncher(),
-        updater: AppUpdater = AppUpdater()
+        updates: UpdateMonitor = UpdateMonitor()
     ) {
         self.controller = controller
         self.statusReader = statusReader
@@ -45,7 +42,7 @@ final class AppModel {
         self.saverInstaller = saverInstaller
         self.menuBarIcon = menuBarIcon
         self.relauncher = relauncher
-        self.updater = updater
+        self.updates = updates
     }
 
     // MARK: - Derived state
@@ -83,7 +80,7 @@ final class AppModel {
             refreshMenuBarIcon()
         }
         Task {
-            await watchForUpdates()
+            await updates.watch()
         }
     }
 
@@ -214,38 +211,13 @@ final class AppModel {
 
     // MARK: - Updates
 
-    private func watchForUpdates() async {
-        guard updater.isManagedByHomebrew else {
-            AppLog.app.info("update_check_skipped reason=not_installed_by_homebrew")
-            return
-        }
-        while !Task.isCancelled {
-            await checkForUpdate()
-            do {
-                try await Task.sleep(for: Self.updateCheckInterval)
-            } catch {
-                return
-            }
-        }
-    }
-
-    func checkForUpdate() async {
-        do {
-            availableUpdate = try await updater.availableUpdate()
-            AppLog.app.info("update_checked available=\(self.availableUpdate?.description ?? "none", privacy: .public)")
-        } catch {
-            // Nobody asked for this check and the panel has nothing to offer about it: the failure goes to the log.
-            AppLog.app.error("update_check_failed code=\(DisplayedError(error).code, privacy: .public)")
-        }
-    }
-
     /// Installs on request only. The assertions stay active while `brew` works and are released at the restart.
     func installUpdate() async {
-        guard let version = availableUpdate else { return }
+        guard let version = updates.availableVersion, !isBusy else { return }
         actionError = nil
         busyAction = "Aggiornamento alla \(version)"
         do {
-            try await updater.install()
+            try await updates.install()
         } catch {
             busyAction = nil
             let failure = DisplayedError(error)
@@ -254,7 +226,6 @@ final class AppModel {
             return
         }
         AppLog.app.info("update_installed version=\(version.description, privacy: .public)")
-        availableUpdate = nil
         await relaunch()
     }
 

@@ -67,6 +67,10 @@ struct ScreenSaverInstaller {
         folder.appendingPathComponent("\(name).saver", isDirectory: true)
     }
 
+    func isInstalled(_ name: String) -> Bool {
+        FileManager.default.fileExists(atPath: destination(name).path)
+    }
+
     /// False when an installed copy is missing or differs from the one bundled with this build of the app.
     func isInstalledCopyCurrent() throws -> Bool {
         try names.allSatisfy { name in

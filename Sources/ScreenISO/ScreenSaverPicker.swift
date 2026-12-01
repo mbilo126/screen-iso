@@ -73,7 +73,9 @@ final class ScreenSaverPicker {
         guard applying == nil else { return }
         do {
             let selected = try selector.selected()
-            selection = .loaded(options.first { installer.destination($0.id).path == selected?.path }?.id)
+            // macOS keeps pointing to a saver that was removed: it is not in use until it is installed again.
+            let option = options.first { installer.destination($0.id).path == selected?.path }
+            selection = .loaded(option.flatMap { installer.isInstalled($0.id) ? $0.id : nil })
         } catch {
             let failure = DisplayedError(error)
             AppLog.app.error("saver_selection_read_failed code=\(failure.code, privacy: .public)")

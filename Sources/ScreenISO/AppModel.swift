@@ -206,6 +206,8 @@ final class AppModel {
     func updateScreenSaver() async {
         await perform("Aggiornamento dei salvaschermi") {
             try await self.saverInstaller.install()
+            // A saver that was chosen and missing is in use again.
+            self.saverPicker.load()
         }
     }
 

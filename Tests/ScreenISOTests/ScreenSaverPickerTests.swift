@@ -59,9 +59,10 @@ struct ScreenSaverPickerTests {
     }
 
     @Test("the saver macOS uses is the one shown as in use")
-    func load() throws {
+    func load() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanUp() }
+        try await sandbox.installer(try sandbox.fakeBundle(), runner: RecordingRunner()).install()
         let selector = FakeSelector()
         selector.current = URL(fileURLWithPath: sandbox.folder.path + "/ScreenISOClawd.saver")
         let picker = try picker(sandbox, selector: selector)
@@ -71,6 +72,25 @@ struct ScreenSaverPickerTests {
 
         #expect(picker.isSelected(Self.clawd))
         #expect(!picker.isSelected(Self.truchet))
+    }
+
+    @Test("a saver macOS still points to but that was removed is not in use, and choosing it installs it again")
+    func removedSaver() async throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanUp() }
+        let selector = FakeSelector()
+        selector.current = URL(fileURLWithPath: sandbox.folder.path + "/ScreenISOClawd.saver")
+        let picker = try picker(sandbox, selector: selector)
+
+        picker.load()
+        #expect(picker.selection == .loaded(nil))
+
+        await picker.choose(Self.clawd)
+        #expect(selector.existedWhenSelected == [true])
+        #expect(picker.isSelected(Self.clawd))
+
+        picker.load()
+        #expect(picker.isSelected(Self.clawd))
     }
 
     @Test("a saver that is not one of the options shows none in use")
@@ -125,6 +145,7 @@ struct ScreenSaverPickerTests {
     func chooseFailure() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanUp() }
+        try await sandbox.installer(try sandbox.fakeBundle(), runner: RecordingRunner()).install()
         let selector = FakeSelector()
         selector.current = URL(fileURLWithPath: sandbox.folder.path + "/ScreenISOSaver.saver")
         selector.selectError = .screenSaverSelectionNotApplied

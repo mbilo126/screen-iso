@@ -4,6 +4,30 @@
 
 App per la barra dei menu di macOS. Serve quando un processo lungo (per esempio Claude Code) deve continuare a lavorare mentre l'utente è lontano dal Mac: dal pannello si scelgono le attività che tengono sveglio il Mac e si blocca lo schermo con il blocco nativo di macOS. Le due cose sono indipendenti: le attività restano attive finché non vengono spente, a schermo sbloccato come a schermo bloccato. Ogni cambio e ogni blocco vengono scritti in un registro di audit utilizzabile come evidenza per ISO 27001.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-dark.png">
+    <img src="assets/readme/panel-light.png" width="260" alt="Pannello di ScreenISO con i moduli Sveglio, Coperchio, Salvaschermo, Schermata di blocco e Sistema">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/saver-choice-dark.png">
+    <img src="assets/readme/saver-choice-light.png" width="260" alt="Pannello con la scelta del salvaschermo aperta">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/system-dark.png">
+    <img src="assets/readme/system-light.png" width="260" alt="Pannello con Sistema aperto: controlli, registro di audit e assertion di caffeinate">
+  </picture>
+</p>
+
+<p align="center"><sub>Il pannello nel progetto grafico: chiuso, con la scelta del salvaschermo, con Sistema aperto.</sub></p>
+
+<p align="center">
+  <img src="assets/readme/saver-screeniso.png" width="400" alt="Salvaschermo ScreenISO con il motivo Truchet">
+  <img src="assets/readme/saver-clawd.png" width="400" alt="Salvaschermo ScreenISO Clawd con l'ora e Clawd al lavoro">
+</p>
+
+<p align="center"><sub>I due salvaschermi: ScreenISO e ScreenISO Clawd.</sub></p>
+
 ## Cosa fa e cosa non fa
 
 Fa:

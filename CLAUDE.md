@@ -12,6 +12,7 @@ Swift 6 con SwiftPM, SwiftUI (`MenuBarExtra`) per l'app, Objective-C per i bundl
 - `Sources/ScreenISO`: app menu bar.
 - `Saver/`: i due salvaschermi `.saver`, compilati con clang da `Saver/build.sh`: ScreenISO (Truchet, nella radice) e ScreenISO Clawd (`Saver/Clawd/`). `Saver/verify.sh` li controlla fuori dallo schermo con gli harness in `Saver/Harness/`.
 - `assets/logo.svg`: logo. `make icon` ne ricava `Resources/AppIcon.icns`, l'icona dell'app, che è committata.
+- `assets/readme/`: immagini del README. Il pannello viene dai frame della pagina "Proposta B, Moduli" del file FigCraft `~/Documents/FigCraft/ScreenISO.figcraft`, esportati a 2x e tagliati a 920x1320; i salvaschermi dalle render di `Saver/verify.sh`, ridotte a 1512 px.
 - `Resources/Previews/`: MP4 delle anteprime dei salvaschermi nel pannello, uno per `.saver`, committati. `make previews` li rigenera.
 - `packaging/homebrew/`: modello del cask, reso da `scripts/release.sh` e pubblicato nel tap `mbilo126/homebrew-screeniso`.
 - `Tests/ScreenISOCoreTests`: test con Swift Testing (`import Testing`). XCTest non è disponibile senza Xcode.

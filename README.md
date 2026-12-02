@@ -11,7 +11,7 @@ App per la barra dei menu di macOS. Serve quando un processo lungo (per esempio 
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/saver-choice-dark.png">
-    <img src="assets/readme/saver-choice-light.png" width="260" alt="Pannello con la scelta del salvaschermo aperta">
+    <img src="assets/readme/saver-choice-light.png" width="260" alt="Pannello con la scelta del salvaschermo aperta sulla linguetta Inclusi">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/system-dark.png">
@@ -186,6 +186,15 @@ macOS non offre un'API per scegliere il salvaschermo. ScreenISO scrive la scelta
 ### Salvaschermi della community
 
 I colleghi creano i propri salvaschermi con Claude Code e li pubblicano nel repository pubblico [`mbilo126/screeniso-savers`](https://github.com/mbilo126/screeniso-savers). Ogni salvaschermo è un bundle `.saver` nativo in Objective-C, come i due inclusi. Entra nel catalogo con una pull request: la CI del repository controlla il manifest, che l'autore dichiarato sia chi ha aperto la pull request e quali simboli importa il binario, poi il maintainer la rivede. Al merge la CI compila il bundle dal sorgente approvato, lo firma ad-hoc, lo pubblica come release (`<id>-v<versione>`, con lo zip e il video di anteprima) e rigenera il catalogo. Le regole per chi crea un salvaschermo sono nel `CLAUDE.md` di quel repository.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/community-dark.png">
+    <img src="assets/readme/community-light.png" width="260" alt="Pannello con la linguetta Community: il riquadro per creare un salvaschermo con Claude Code e l'elenco dei salvaschermi dei colleghi, con autore, versione e azione">
+  </picture>
+</p>
+
+<p align="center"><sub>La linguetta Community nel progetto grafico, con un salvaschermo della community in uso.</sub></p>
 
 Nel pannello i salvaschermi della community stanno nella linguetta "Community" della scelta del salvaschermo, che accanto al nome mostra quanti sono. La scelta si apre sulla linguetta del salvaschermo in uso. In cima c'è il riquadro "Crea il tuo con Claude Code", sotto l'elenco: per ogni salvaschermo l'anteprima, che si anima al passaggio del puntatore, il nome, l'autore e la versione, e a destra l'azione. "Installa" lo scarica e lo sceglie, "Usa" sceglie uno già installato, "Aggiorna" installa la versione nuova, "In uso" segna quello scelto. Un salvaschermo pubblicato da meno di sette giorni e non installato porta l'etichetta "NUOVO". Al passaggio del puntatore compaiono la descrizione, l'account GitHub dell'autore e la versione. Funziona così:
 

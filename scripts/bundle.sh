@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds build/ScreenISO.app: release binary, Info.plist, the icon, the two screen savers from Saver/build.sh with
-# their preview videos, ad-hoc signature.
+# their preview videos, the Claude Code skill, ad-hoc signature.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -10,6 +10,8 @@ SAVER_NAMES=(ScreenISOSaver.saver ScreenISOClawd.saver)
 SAVER_BUILD_DIR="${ROOT}/Saver/build"
 ICON_SOURCE="${ROOT}/Resources/AppIcon.icns"
 PREVIEW_DIR="${ROOT}/Resources/Previews"
+SKILL_DIR="${ROOT}/Resources/ClaudeSkill"
+SKILL_NAME="screeniso-salvaschermo"
 
 fail() {
     echo "error: $*" >&2
@@ -50,6 +52,9 @@ for saver in "${SAVER_NAMES[@]}"; do
     install -d "${CONTENTS}/Resources/Previews"
     install -m 644 "${PREVIEW_DIR}/${preview}" "${CONTENTS}/Resources/Previews/${preview}"
 done
+
+[[ -f "${SKILL_DIR}/${SKILL_NAME}/SKILL.md" ]] || fail "${SKILL_DIR}/${SKILL_NAME}/SKILL.md not found"
+ditto "${SKILL_DIR}/${SKILL_NAME}" "${CONTENTS}/Resources/ClaudeSkill/${SKILL_NAME}"
 
 step "codesign (ad-hoc): nested savers first, then the app"
 for saver in "${SAVER_NAMES[@]}"; do

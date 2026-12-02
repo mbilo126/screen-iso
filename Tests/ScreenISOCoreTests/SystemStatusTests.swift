@@ -22,6 +22,7 @@ struct SystemStatusTests {
             screenLock: FakeScreenLock(),
             biometry: FakeBiometry(available: true),
             screenSaverURLs: [saver],
+            screenSaversFolder: directory.file("Screen Savers"),
             sudoersRuleURL: sudoersRule,
             wallpaperStoreURL: try wallpaperStore(in: directory, mentioning: saver.path)
         )
@@ -56,6 +57,7 @@ struct SystemStatusTests {
             screenLock: screenLock,
             biometry: FakeBiometry(available: false),
             screenSaverURLs: [directory.file("Screen Savers/ScreenISOSaver.saver")],
+            screenSaversFolder: directory.file("Screen Savers"),
             sudoersRuleURL: directory.file("sudoers.d/screeniso"),
             wallpaperStoreURL: directory.file("Store/Index.plist")
         )
@@ -87,6 +89,7 @@ struct SystemStatusTests {
             Set(object?.keys.map { $0 } ?? []) == [
                 "screenLockPolicy", "screenLockPolicyRaw", "screenLockCompliant", "sleepDisabled", "sudoRuleInstalled",
                 "lockSymbolResolvable", "touchIDAvailable", "screenSaverInstalled", "screenSaverSelected",
+                "communitySaverInstalled",
             ]
         )
         #expect(try JSONCoding.decoder().decode(SystemStatus.self, from: Data(try status.jsonString().utf8)) == status)
@@ -102,6 +105,7 @@ struct SystemStatusTests {
             screenLock: FakeScreenLock(),
             biometry: FakeBiometry(available: false),
             screenSaverURLs: [directory.file("Screen Savers/ScreenISOSaver.saver")],
+            screenSaversFolder: directory.file("Screen Savers"),
             sudoersRuleURL: directory.file("sudoers.d/screeniso"),
             wallpaperStoreURL: try wallpaperStore(in: directory, mentioning: "/Library/Screen Savers/Other.saver")
         )
@@ -122,6 +126,7 @@ struct SystemStatusTests {
             screenLock: FakeScreenLock(),
             biometry: FakeBiometry(available: false),
             screenSaverURLs: urls,
+            screenSaversFolder: directory.file("Screen Savers"),
             sudoersRuleURL: directory.file("sudoers.d/screeniso"),
             wallpaperStoreURL: try wallpaperStore(in: directory, mentioning: clawd.path)
         )
@@ -130,6 +135,57 @@ struct SystemStatusTests {
 
         #expect(status.screenSaverInstalled)
         #expect(status.screenSaverSelected)
+    }
+
+    @Test("a community saver alone counts as installed and selected; other bundles in the folder do not")
+    func communityOnly() async throws {
+        let directory = try TemporaryDirectory()
+        defer { removeDirectory(directory) }
+        let folder = directory.file("Screen Savers")
+        let community = folder.appendingPathComponent("ScreenISO-onde.saver", isDirectory: true)
+        for bundle in [community, folder.appendingPathComponent("ScreenISO-Bad_Name.saver", isDirectory: true)] {
+            try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
+        }
+        let reader = SystemStatusReader(
+            lockPolicy: FakeLockPolicy(),
+            lidSleep: FakeLidSleep(),
+            screenLock: FakeScreenLock(),
+            biometry: FakeBiometry(available: false),
+            screenSaverURLs: SystemStatusReader.screenSaverNames.map { directory.file("Screen Savers/\($0).saver") },
+            screenSaversFolder: folder,
+            sudoersRuleURL: directory.file("sudoers.d/screeniso"),
+            wallpaperStoreURL: try wallpaperStore(in: directory, mentioning: community.path)
+        )
+
+        let status = try await reader.read()
+
+        #expect(status.screenSaverInstalled == false)
+        #expect(status.communitySaverInstalled)
+        #expect(status.screenSaverSelected)
+    }
+
+    @Test("without community savers the folder adds nothing")
+    func noCommunity() async throws {
+        let directory = try TemporaryDirectory()
+        defer { removeDirectory(directory) }
+        let folder = directory.file("Screen Savers")
+        try FileManager.default.createDirectory(
+            at: folder.appendingPathComponent("Other.saver", isDirectory: true), withIntermediateDirectories: true)
+        let reader = SystemStatusReader(
+            lockPolicy: FakeLockPolicy(),
+            lidSleep: FakeLidSleep(),
+            screenLock: FakeScreenLock(),
+            biometry: FakeBiometry(available: false),
+            screenSaverURLs: [],
+            screenSaversFolder: folder,
+            sudoersRuleURL: directory.file("sudoers.d/screeniso"),
+            wallpaperStoreURL: try wallpaperStore(in: directory, mentioning: "/Library/Screen Savers/Other.saver")
+        )
+
+        let status = try await reader.read()
+
+        #expect(status.communitySaverInstalled == false)
+        #expect(status.screenSaverSelected == false)
     }
 
     @Test("the default saver locations are both bundles in the user's Screen Savers folder")

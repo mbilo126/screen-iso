@@ -23,8 +23,8 @@ enum LockGate {
         if !status.lockSymbolResolvable {
             return "La funzione di blocco di macOS non è disponibile"
         }
-        if input.mode == .screenSaver && !status.screenSaverInstalled {
-            return "Il salvaschermo ScreenISO non è installato"
+        if input.mode == .screenSaver && !status.screenSaverInstalled && !status.communitySaverInstalled {
+            return "Nessun salvaschermo ScreenISO installato"
         }
         return nil
     }

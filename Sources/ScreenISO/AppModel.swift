@@ -20,12 +20,14 @@ final class AppModel {
     /// The value just requested from the SleepDisabled switch, shown until the system status is read again.
     private(set) var pendingSleepDisabled: Bool?
     private(set) var menuBarIconHidden = false
+    private(set) var claudeSkill = ClaudeSkillStatus.unknown
 
     @ObservationIgnored private let statusReader: SystemStatusReader
     @ObservationIgnored private let sudoersInstaller: any SudoersRuleInstalling
     @ObservationIgnored private let saverInstaller: ScreenSaverInstaller
     @ObservationIgnored private let menuBarIcon: MenuBarIcon
     @ObservationIgnored private let relauncher: AppRelauncher
+    @ObservationIgnored private let claudeSkillSetup: ClaudeSkillSetup
     @ObservationIgnored private var launched = false
 
     init(
@@ -36,7 +38,8 @@ final class AppModel {
         menuBarIcon: MenuBarIcon = MenuBarIcon(),
         relauncher: AppRelauncher = AppRelauncher(),
         updates: UpdateMonitor = UpdateMonitor(),
-        saverPicker: ScreenSaverPicker = ScreenSaverPicker()
+        saverPicker: ScreenSaverPicker = ScreenSaverPicker(),
+        claudeSkillSetup: ClaudeSkillSetup = ClaudeSkillSetup()
     ) {
         self.controller = controller
         self.statusReader = statusReader
@@ -46,6 +49,7 @@ final class AppModel {
         self.relauncher = relauncher
         self.updates = updates
         self.saverPicker = saverPicker
+        self.claudeSkillSetup = claudeSkillSetup
     }
 
     // MARK: - Derived state
@@ -82,6 +86,7 @@ final class AppModel {
         launched = true
         // A menu bar agent has no windows most of the time; macOS must not reclaim it while it holds assertions.
         ProcessInfo.processInfo.disableAutomaticTermination("ScreenISO menu bar agent")
+        syncClaudeSkill()
         Task {
             await refreshStatus()
         }
@@ -101,6 +106,7 @@ final class AppModel {
 
     func refreshStatus() async {
         refreshMenuBarIcon()
+        refreshClaudeSkill()
         guard !isLoadingStatus else { return }
         isLoadingStatus = true
         defer { isLoadingStatus = false }
@@ -201,6 +207,55 @@ final class AppModel {
         defer { busyAction = nil }
         await saverPicker.choose(option)
         await refreshStatus()
+    }
+
+    func chooseCommunitySaver(_ saver: CommunitySaver) async {
+        guard !isBusy else { return }
+        actionError = nil
+        busyAction = saverPicker.isInstalled(saver) ? "Scelta del salvaschermo" : "Download di \(saver.name)"
+        defer { busyAction = nil }
+        await saverPicker.choose(saver)
+        await refreshStatus()
+    }
+
+    // MARK: - Claude Code skill
+
+    func refreshClaudeSkill() {
+        do {
+            claudeSkill = .ready(try claudeSkillSetup.installer().state())
+        } catch {
+            let failure = DisplayedError(error)
+            AppLog.app.error("claude_skill_read_failed code=\(failure.code, privacy: .public)")
+            claudeSkill = .failed(failure)
+        }
+    }
+
+    /// At launch: a skill the user installed follows the version of the app. One never installed stays absent.
+    func syncClaudeSkill() {
+        refreshClaudeSkill()
+        guard case .ready(.outdated) = claudeSkill else { return }
+        do {
+            try claudeSkillSetup.installer().install()
+            AppLog.app.info("claude_skill_synced")
+        } catch {
+            let failure = DisplayedError(error)
+            AppLog.app.error("claude_skill_sync_failed code=\(failure.code, privacy: .public)")
+            claudeSkill = .failed(failure)
+            return
+        }
+        refreshClaudeSkill()
+    }
+
+    func installClaudeSkill() async {
+        await perform("Installazione della skill") {
+            try self.claudeSkillSetup.installer().install()
+        }
+    }
+
+    func removeClaudeSkill() async {
+        await perform("Rimozione della skill") {
+            try self.claudeSkillSetup.installer().remove()
+        }
     }
 
     func updateScreenSaver() async {

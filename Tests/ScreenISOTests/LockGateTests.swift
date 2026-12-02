@@ -52,7 +52,7 @@ struct LockGateTests {
             (input(status: status(policy: .delay(seconds: 5))), "macOS non chiede la password subito dopo il blocco"),
             (input(status: status(policy: .off)), "macOS non chiede la password subito dopo il blocco"),
             (input(status: status(lockSymbolResolvable: false)), "La funzione di blocco di macOS non è disponibile"),
-            (input(mode: .screenSaver), "Il salvaschermo ScreenISO non è installato"),
+            (input(mode: .screenSaver), "Nessun salvaschermo ScreenISO installato"),
             (input(busy: true), "Operazione in corso"),
         ]
     )
@@ -64,6 +64,13 @@ struct LockGateTests {
     func screenSaverInstalled() {
         let input = Self.input(status: Self.status(screenSaverInstalled: true), mode: .screenSaver)
         #expect(LockGate.blockingReason(input) == nil)
+    }
+
+    @Test("a community saver alone enables the screen saver button")
+    func communitySaverInstalled() {
+        var status = Self.status(screenSaverInstalled: false)
+        status.communitySaverInstalled = true
+        #expect(LockGate.blockingReason(Self.input(status: status, mode: .screenSaver)) == nil)
     }
 
     @Test("a missing saver does not block the lock screen button")

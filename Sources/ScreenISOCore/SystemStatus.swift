@@ -11,8 +11,10 @@ public struct SystemStatus: Codable, Equatable, Sendable {
     public var touchIDAvailable: Bool
     /// True when at least one of the ScreenISO savers is in the user's Screen Savers folder.
     public var screenSaverInstalled: Bool
-    /// Best effort: true when the system wallpaper store mentions one of the ScreenISO savers.
+    /// Best effort: true when the system wallpaper store mentions one of the ScreenISO savers, community ones included.
     public var screenSaverSelected: Bool
+    /// True when at least one saver of the community catalog is in the user's Screen Savers folder.
+    public var communitySaverInstalled: Bool
 
     public init(
         screenLockPolicy: ScreenLockPolicy,
@@ -22,7 +24,8 @@ public struct SystemStatus: Codable, Equatable, Sendable {
         lockSymbolResolvable: Bool,
         touchIDAvailable: Bool,
         screenSaverInstalled: Bool,
-        screenSaverSelected: Bool
+        screenSaverSelected: Bool,
+        communitySaverInstalled: Bool = false
     ) {
         self.screenLockPolicy = screenLockPolicy
         self.screenLockPolicyRaw = screenLockPolicyRaw
@@ -33,6 +36,7 @@ public struct SystemStatus: Codable, Equatable, Sendable {
         self.touchIDAvailable = touchIDAvailable
         self.screenSaverInstalled = screenSaverInstalled
         self.screenSaverSelected = screenSaverSelected
+        self.communitySaverInstalled = communitySaverInstalled
     }
 
     /// Sorted, pretty-printed JSON for `--status`.
@@ -67,7 +71,7 @@ public final class SystemStatusReader {
     /// Bundle names of the savers shipped with the app: the Truchet pattern and Clawd.
     public nonisolated static let screenSaverNames = ["ScreenISOSaver", "ScreenISOClawd"]
 
-    public static var defaultScreenSaversFolder: URL {
+    public nonisolated static var defaultScreenSaversFolder: URL {
         FileLocations.home.appendingPathComponent("Library/Screen Savers", isDirectory: true)
     }
 
@@ -84,6 +88,7 @@ public final class SystemStatusReader {
     }
 
     private let screenSaverURLs: [URL]
+    private let screenSaversFolder: URL
     private let sudoersRuleURL: URL
     private let wallpaperStoreURL: URL
 
@@ -93,6 +98,7 @@ public final class SystemStatusReader {
         screenLock: any ScreenLockControlling,
         biometry: any BiometryChecking,
         screenSaverURLs: [URL] = SystemStatusReader.defaultScreenSaverURLs,
+        screenSaversFolder: URL = SystemStatusReader.defaultScreenSaversFolder,
         sudoersRuleURL: URL = URL(fileURLWithPath: SudoersRule.installPath),
         wallpaperStoreURL: URL = SystemStatusReader.defaultWallpaperStoreURL
     ) {
@@ -101,6 +107,7 @@ public final class SystemStatusReader {
         self.screenLock = screenLock
         self.biometry = biometry
         self.screenSaverURLs = screenSaverURLs
+        self.screenSaversFolder = screenSaversFolder
         self.sudoersRuleURL = sudoersRuleURL
         self.wallpaperStoreURL = wallpaperStoreURL
     }
@@ -130,10 +137,8 @@ public final class SystemStatusReader {
             lockSymbolResolvable = false
         }
 
-        let saverInstalled = screenSaverURLs.contains { url in
-            var isDirectory: ObjCBool = false
-            return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
-        }
+        let saverInstalled = screenSaverURLs.contains(where: Self.isBundle)
+        let communityBundleNames = try communityBundleNames()
 
         return SystemStatus(
             screenLockPolicy: policy.policy,
@@ -143,13 +148,14 @@ public final class SystemStatusReader {
             lockSymbolResolvable: lockSymbolResolvable,
             touchIDAvailable: biometry.isTouchIDAvailable(),
             screenSaverInstalled: saverInstalled,
-            screenSaverSelected: isScreenSaverSelected()
+            screenSaverSelected: isScreenSaverSelected(communityBundleNames: communityBundleNames),
+            communitySaverInstalled: !communityBundleNames.isEmpty
         )
     }
 
     /// The screen saver choice lives in a private, undocumented store. Searching the raw bytes for the bundle names
     /// survives layout changes; a missing or unreadable store reads as "not selected".
-    private func isScreenSaverSelected() -> Bool {
+    private func isScreenSaverSelected(communityBundleNames: [String]) -> Bool {
         let store: Data
         do {
             store = try Data(contentsOf: wallpaperStoreURL)
@@ -157,12 +163,34 @@ public final class SystemStatusReader {
             Log.system.error("wallpaper_store_unreadable error=\(error.localizedDescription, privacy: .public)")
             return false
         }
-        let bundleNames = screenSaverURLs.map { $0.deletingPathExtension().lastPathComponent }
+        let bundleNames = screenSaverURLs.map { $0.deletingPathExtension().lastPathComponent } + communityBundleNames
         return bundleNames.contains { bundleName in
             [String.Encoding.utf8, .utf16BigEndian].contains { encoding in
                 guard let needle = bundleName.data(using: encoding) else { return false }
                 return store.range(of: needle) != nil
             }
+        }
+    }
+
+    private static func isBundle(_ url: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+
+    /// The `ScreenISO-<id>.saver` bundles the app installed from the community catalog.
+    private func communityBundleNames() throws -> [String] {
+        guard FileManager.default.fileExists(atPath: screenSaversFolder.path) else { return [] }
+        let names: [String]
+        do {
+            names = try FileManager.default.contentsOfDirectory(atPath: screenSaversFolder.path)
+        } catch {
+            throw ScreenISOError.fileReadFailed(path: screenSaversFolder.path, message: error.localizedDescription)
+        }
+        return names.sorted().compactMap { name in
+            let url = screenSaversFolder.appendingPathComponent(name, isDirectory: true)
+            guard url.pathExtension == "saver", Self.isBundle(url) else { return nil }
+            let bundleName = url.deletingPathExtension().lastPathComponent
+            return CommunitySaver.id(ofBundleNamed: bundleName) == nil ? nil : bundleName
         }
     }
 }

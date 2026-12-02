@@ -24,9 +24,15 @@ enum ErrorMessages {
         "lock_already_in_progress": "Un blocco dello schermo è già in corso",
         "file_write_failed": "Impossibile scrivere un file",
         "file_read_failed": "Impossibile leggere un file",
+        "download_failed": "Download non riuscito",
+        "community_catalog_unrecognized": "Il catalogo della community non è nel formato atteso",
+        "community_saver_rejected": "Salvaschermo della community scartato",
+        "claude_code_missing": "Claude Code non risulta installato: manca la cartella ~/.claude",
         "multiple_failures": "Più operazioni non riuscite",
         "unexpected_error": "Errore imprevisto",
         "saver_resource_missing": "Un salvaschermo non è incluso nell'app, ricostruisci il bundle con make build",
+        "skill_resource_missing":
+            "La skill di Claude Code non è inclusa nell'app, ricostruisci il bundle con make build",
         "saver_install_failed": "Installazione dei salvaschermi non riuscita",
         "saver_host_reload_failed":
             "Salvaschermi aggiornati, ma macOS userà la versione nuova solo dopo il prossimo riavvio della sessione",
@@ -62,7 +68,7 @@ enum ErrorMessages {
         case .invalidUsername(let name):
             name
         case .authorizationCancelled, .sessionInfoUnavailable, .sudoRuleMissing, .lockAlreadyInProgress,
-            .screenSaverSelectionNotApplied:
+            .screenSaverSelectionNotApplied, .claudeCodeMissing:
             ""
         case .sudoersInstallFailed(let stderr), .sudoersRemovalFailed(let stderr):
             stderr
@@ -80,6 +86,12 @@ enum ErrorMessages {
             "modalità \(Labels.title(of: lockMode))"
         case .fileWriteFailed(let path, let message), .fileReadFailed(let path, let message):
             "\(path). \(message)"
+        case .downloadFailed(let url, let message):
+            "\(url). \(message)"
+        case .communityCatalogUnrecognized(let detail):
+            detail
+        case .communitySaverRejected(let name, let detail):
+            "\(name), \(detail)"
         case .multipleFailures(let errors):
             errors.map { message(for: $0) }.joined(separator: "; ")
         case .unexpected(let message):

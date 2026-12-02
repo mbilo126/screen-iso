@@ -4,15 +4,15 @@ import Testing
 
 @testable import ScreenISO
 
-@Suite("App version")
-struct AppVersionTests {
+@Suite("Semantic version")
+struct SemanticVersionTests {
     @Test("versions compare by number, not as text")
     func ordering() throws {
-        let older = try #require(AppVersion("0.9.10"))
-        let newer = try #require(AppVersion("0.10.2"))
+        let older = try #require(SemanticVersion("0.9.10"))
+        let newer = try #require(SemanticVersion("0.10.2"))
         #expect(older < newer)
-        #expect(try #require(AppVersion("1.0.0")) > newer)
-        #expect(AppVersion("0.1.2") == AppVersion("0.1.2"))
+        #expect(try #require(SemanticVersion("1.0.0")) > newer)
+        #expect(SemanticVersion("0.1.2") == SemanticVersion("0.1.2"))
         #expect(newer.description == "0.10.2")
     }
 
@@ -21,7 +21,7 @@ struct AppVersionTests {
         arguments: ["", "1.2", "1.2.3.4", "1.2.x", "v1.2.3", "1..3", "-1.2.3", "1.2.3-beta"]
     )
     func rejected(_ text: String) {
-        #expect(AppVersion(text) == nil)
+        #expect(SemanticVersion(text) == nil)
     }
 }
 
@@ -80,7 +80,7 @@ struct AppUpdaterTests {
 
     @Test("a newer version in the tap is offered")
     func newerVersion() async throws {
-        #expect(try await Self.updater().availableUpdate() == AppVersion("0.1.3"))
+        #expect(try await Self.updater().availableUpdate() == SemanticVersion("0.1.3"))
     }
 
     @Test("the same or an older version is not offered", arguments: ["0.1.2", "0.1.1"])
@@ -251,7 +251,7 @@ struct UpdateMonitorTests {
     }
 
     static func available(_ version: String) throws -> UpdateMonitor.State {
-        .available(try #require(AppVersion(version)))
+        .available(try #require(SemanticVersion(version)))
     }
 
     @Test("the panel knows the running version before the first check ends")
@@ -267,7 +267,7 @@ struct UpdateMonitorTests {
         let monitor = Self.monitor(feed: SwitchableFeed(version: "0.1.3"))
         await monitor.check()
         #expect(monitor.state == (try Self.available("0.1.3")))
-        #expect(monitor.availableVersion == AppVersion("0.1.3"))
+        #expect(monitor.availableVersion == SemanticVersion("0.1.3"))
     }
 
     @Test("without a newer version the running one is the latest")

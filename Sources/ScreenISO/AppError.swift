@@ -4,6 +4,7 @@ import ScreenISOCore
 /// Failures of the app layer: bundled resources and Finder or System Settings hand-offs.
 enum AppError: Error, Equatable, Sendable {
     case saverResourceMissing(name: String)
+    case skillResourceMissing(name: String)
     case saverInstallFailed(message: String)
     case saverHostReloadFailed(message: String)
     case settingsOpenFailed(url: String)
@@ -15,6 +16,7 @@ enum AppError: Error, Equatable, Sendable {
     var code: String {
         switch self {
         case .saverResourceMissing: "saver_resource_missing"
+        case .skillResourceMissing: "skill_resource_missing"
         case .saverInstallFailed: "saver_install_failed"
         case .saverHostReloadFailed: "saver_host_reload_failed"
         case .settingsOpenFailed: "settings_open_failed"
@@ -30,7 +32,7 @@ enum AppError: Error, Equatable, Sendable {
         case .saverInstallFailed(let message), .saverHostReloadFailed(let message), .relaunchFailed(let message),
             .updateCheckFailed(let message), .updateInstallFailed(let message):
             message
-        case .saverResourceMissing(let name):
+        case .saverResourceMissing(let name), .skillResourceMissing(let name):
             "\(name) not found in the app bundle"
         case .settingsOpenFailed(let url):
             url

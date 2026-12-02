@@ -38,7 +38,9 @@ struct ScreenSaverPickerTests {
     private func picker(
         _ sandbox: Sandbox, selector: FakeSelector, runner: RecordingRunner = RecordingRunner()
     ) throws -> ScreenSaverPicker {
-        ScreenSaverPicker(installer: sandbox.installer(try sandbox.fakeBundle(), runner: runner), selector: selector)
+        ScreenSaverPicker(
+            installer: sandbox.installer(try sandbox.fakeBundle(), runner: runner), selector: selector,
+            communityInstaller: CommunitySaverInstaller(folder: sandbox.folder, runner: runner))
     }
 
     @Test("the catalog offers every saver the app installs, with a text for each")
@@ -165,7 +167,9 @@ struct ScreenSaverPickerTests {
         defer { sandbox.cleanUp() }
         let selector = FakeSelector()
         let installer = sandbox.installer(try sandbox.fakeBundle(withSavers: []), runner: RecordingRunner())
-        let picker = ScreenSaverPicker(installer: installer, selector: selector)
+        let picker = ScreenSaverPicker(
+            installer: installer, selector: selector,
+            communityInstaller: CommunitySaverInstaller(folder: sandbox.folder, runner: RecordingRunner()))
 
         await picker.choose(Self.clawd)
 

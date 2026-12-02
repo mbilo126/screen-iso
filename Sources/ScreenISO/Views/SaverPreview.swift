@@ -6,6 +6,8 @@ struct SaverPreview: View {
     let url: URL?
     let posterTime: Double
     let plays: Bool
+    /// Too small for the sentence: a missing preview shows a symbol instead.
+    var compact = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var poster: CGImage?
@@ -19,9 +21,16 @@ struct SaverPreview: View {
                         .resizable()
                         .aspectRatio(contentMode: .fill)
                 } else if url == nil || failed {
-                    Text(Labels.saverPreviewMissing)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.6))
+                    if compact {
+                        Image(systemName: "photo")
+                            .font(.system(size: 14))
+                            .foregroundStyle(.white.opacity(0.5))
+                            .help(Labels.saverPreviewMissing)
+                    } else {
+                        Text(Labels.saverPreviewMissing)
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.6))
+                    }
                 }
             }
             .overlay {

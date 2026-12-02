@@ -21,6 +21,10 @@ public enum ScreenISOError: Error, Equatable, Sendable {
     case lockAlreadyInProgress
     case fileWriteFailed(path: String, message: String)
     case fileReadFailed(path: String, message: String)
+    case downloadFailed(url: String, message: String)
+    case communityCatalogUnrecognized(detail: String)
+    case communitySaverRejected(name: String, detail: String)
+    case claudeCodeMissing
     case multipleFailures([ScreenISOError])
     case unexpected(message: String)
 
@@ -46,6 +50,10 @@ public enum ScreenISOError: Error, Equatable, Sendable {
         case .lockAlreadyInProgress: "lock_already_in_progress"
         case .fileWriteFailed: "file_write_failed"
         case .fileReadFailed: "file_read_failed"
+        case .downloadFailed: "download_failed"
+        case .communityCatalogUnrecognized: "community_catalog_unrecognized"
+        case .communitySaverRejected: "community_saver_rejected"
+        case .claudeCodeMissing: "claude_code_missing"
         case .multipleFailures: "multiple_failures"
         case .unexpected: "unexpected_error"
         }
@@ -93,6 +101,14 @@ public enum ScreenISOError: Error, Equatable, Sendable {
             "Could not write \(path): \(message)"
         case .fileReadFailed(let path, let message):
             "Could not read \(path): \(message)"
+        case .downloadFailed(let url, let message):
+            "Could not download \(url): \(message)"
+        case .communityCatalogUnrecognized(let detail):
+            "The community catalog does not have the expected format: \(detail)"
+        case .communitySaverRejected(let name, let detail):
+            "The community saver \(name) was rejected: \(detail)"
+        case .claudeCodeMissing:
+            "Claude Code has never run for this user: ~/.claude does not exist"
         case .multipleFailures(let errors):
             "Several operations failed: " + errors.map(\.code).joined(separator: ", ")
         case .unexpected(let message):

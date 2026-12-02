@@ -18,6 +18,8 @@ enum PanelColor {
     static let awake = Color(red: 1, green: 0.84, blue: 0.04)
     static let onAwake = Color(red: 0.11, green: 0.11, blue: 0.12)
     static let previewBorder = Color.secondary.opacity(0.3)
+    /// The selected segment of a segmented control, raised over its track.
+    static let selectedSegment = adaptive(light: .white, dark: .white.withAlphaComponent(0.2))
 
     private static func adaptive(light: NSColor, dark: NSColor) -> Color {
         Color(

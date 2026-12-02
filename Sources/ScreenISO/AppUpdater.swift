@@ -1,35 +1,6 @@
 import Foundation
 import ScreenISOCore
 
-/// A `MAJOR.MINOR.PATCH` version, the only format `scripts/release.sh` publishes.
-struct AppVersion: Comparable, Sendable, CustomStringConvertible {
-    let major: Int
-    let minor: Int
-    let patch: Int
-
-    init?(_ text: String) {
-        let parts = text.split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count == 3, parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isASCIIDigit) }) else {
-            return nil
-        }
-        let numbers = parts.compactMap { Int($0) }
-        guard numbers.count == 3 else { return nil }
-        major = numbers[0]
-        minor = numbers[1]
-        patch = numbers[2]
-    }
-
-    var description: String { "\(major).\(minor).\(patch)" }
-
-    static func < (lhs: AppVersion, rhs: AppVersion) -> Bool {
-        (lhs.major, lhs.minor, lhs.patch) < (rhs.major, rhs.minor, rhs.patch)
-    }
-}
-
-extension Character {
-    fileprivate var isASCIIDigit: Bool { isASCII && isNumber }
-}
-
 protocol UpdateFeedFetching: Sendable {
     /// The text of the cask published in the Homebrew tap.
     func fetchCask() async throws -> String
@@ -38,32 +9,21 @@ protocol UpdateFeedFetching: Sendable {
 /// Reads the cask from the tap: the version written there is exactly the one `brew upgrade` installs.
 struct TapFeed: UpdateFeedFetching {
     static let url = "https://raw.githubusercontent.com/mbilo126/homebrew-screeniso/HEAD/Casks/screeniso.rb"
-    static let timeout: TimeInterval = 20
+    static let limit = 64 * 1024
+
+    var fetcher: any HTTPFetching = URLSessionFetcher(timeout: 20)
 
     func fetchCask() async throws -> String {
         guard let url = URL(string: Self.url) else {
             throw AppError.updateCheckFailed(message: Self.url)
         }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeout)
-        request.setValue("ScreenISO", forHTTPHeaderField: "User-Agent")
-        // Ephemeral: the check leaves no cookies and no cache on disk.
-        let session = URLSession(configuration: .ephemeral)
-        defer { session.finishTasksAndInvalidate() }
-
-        let data: Data
-        let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
-        } catch {
-            throw AppError.updateCheckFailed(message: error.localizedDescription)
+            return String(decoding: try await fetcher.data(from: url, limit: Self.limit), as: UTF8.self)
+        } catch let error as ScreenISOError {
+            // The panel shows the reason next to "Controllo degli aggiornamenti non riuscito".
+            guard case .downloadFailed(_, let message) = error else { throw error }
+            throw AppError.updateCheckFailed(message: message)
         }
-        guard let http = response as? HTTPURLResponse else {
-            throw AppError.updateCheckFailed(message: "risposta non HTTP")
-        }
-        guard http.statusCode == 200 else {
-            throw AppError.updateCheckFailed(message: "HTTP \(http.statusCode)")
-        }
-        return String(decoding: data, as: UTF8.self)
     }
 }
 
@@ -92,19 +52,19 @@ struct AppUpdater: Sendable {
         bundlePath == Self.installedAppPath && fileExists(Self.brewPath) && fileExists(Self.caskroomPath)
     }
 
-    static func caskVersion(in cask: String) -> AppVersion? {
+    static func caskVersion(in cask: String) -> SemanticVersion? {
         let prefix = "version \""
         for line in cask.split(whereSeparator: \.isNewline) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             guard trimmed.hasPrefix(prefix), trimmed.hasSuffix("\""), trimmed.count > prefix.count else { continue }
-            return AppVersion(String(trimmed.dropFirst(prefix.count).dropLast()))
+            return SemanticVersion(String(trimmed.dropFirst(prefix.count).dropLast()))
         }
         return nil
     }
 
     /// The version in the tap when it is newer than the running one.
-    func availableUpdate() async throws -> AppVersion? {
-        guard let running = AppVersion(runningVersion) else {
+    func availableUpdate() async throws -> SemanticVersion? {
+        guard let running = SemanticVersion(runningVersion) else {
             throw AppError.updateCheckFailed(message: "versione in esecuzione non valida: \(runningVersion)")
         }
         let cask = try await feed.fetchCask()
@@ -130,7 +90,7 @@ struct AppUpdater: Sendable {
         }
         // `brew` also exits with 0 when it finds nothing to upgrade.
         let installed = try versionOnDisk()
-        guard let installedVersion = AppVersion(installed), let running = AppVersion(runningVersion),
+        guard let installedVersion = SemanticVersion(installed), let running = SemanticVersion(runningVersion),
             installedVersion > running
         else {
             let outcome = "brew ha lasciato installata la versione \(installed)"

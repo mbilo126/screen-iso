@@ -82,6 +82,29 @@ enum Labels {
         }
     }
 
+    static let claudeSkillTitle = "Skill di Claude Code"
+    static let claudeSkillHelp =
+        "Copia in ~/.claude/skills la skill screeniso-salvaschermo: chiedendo a Claude Code un salvaschermo, lo crea nel repository della community e apre la pull request"
+
+    static func claudeSkillDetail(_ state: ClaudeSkillInstaller.State) -> String {
+        switch state {
+        case .claudeCodeMissing: "Claude Code non risulta installato"
+        case .notInstalled: "Installa la skill, poi chiedi a Claude Code di creare un salvaschermo."
+        case .outdated: "La skill installata è diversa da quella inclusa nell'app"
+        case .installed: "Chiedi a Claude Code: \"crea un salvaschermo per ScreenISO\""
+        }
+    }
+
+    /// Nil when there is nothing to do from the panel.
+    static func claudeSkillAction(_ state: ClaudeSkillInstaller.State) -> String? {
+        switch state {
+        case .claudeCodeMissing: nil
+        case .notInstalled: "Installa"
+        case .outdated: "Aggiorna"
+        case .installed: "Rimuovi"
+        }
+    }
+
     static let sudoRuleHelp =
         "Consente solo pmset -a disablesleep 0 e 1 senza password: serve per cambiare SleepDisabled"
     static let assertionsNotice =
@@ -115,6 +138,37 @@ enum Labels {
 
     static let saverSelected = "In uso"
     static let saverPreviewMissing = "Anteprima non disponibile"
+    static let communityEmpty = "Nessun salvaschermo pubblicato per ora."
+    static let communityLoading = "Lettura del catalogo"
+
+    static let tabIncluded = "Inclusi"
+    static let tabCommunity = "Community"
+    static let communityNew = "NUOVO"
+    static let createYourOwnTitle = "Crea il tuo con Claude Code"
+
+    static func communityMeta(_ saver: CommunitySaver) -> String {
+        "\(saver.author.name) · \(saver.version)"
+    }
+
+    /// The saver in use, as the module shows it: with its author when its bundle says who it is.
+    static func communityInUse(_ saver: InstalledCommunitySaver) -> String {
+        saver.author.map { "\(saver.name), di \($0)" } ?? saver.name
+    }
+
+    static func communityAction(installed: Bool, hasUpdate: Bool) -> String {
+        if hasUpdate { return "Aggiorna" }
+        return installed ? "Usa" : "Installa"
+    }
+
+    static func communityActionHelp(installed: Bool, hasUpdate: Bool) -> String {
+        if hasUpdate { return "Scarica la versione nuova e la usa" }
+        return installed ? "Lo usa come salvaschermo" : "Lo scarica e lo usa come salvaschermo"
+    }
+
+    static func communityHelp(_ saver: CommunitySaver) -> String {
+        "\(saver.summary) Di \(saver.author.name) (@\(saver.author.github)), versione \(saver.version)."
+    }
+
     static let saverNotSelectedNotice =
         "È selezionato un altro salvaschermo: il pulsante Salvaschermo mostrerà quello."
 

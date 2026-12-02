@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ScreenISOCore
 
 /// What the panel says about the running version, and when it is checked against the tap.
 @MainActor
@@ -10,7 +11,7 @@ final class UpdateMonitor {
         case notManaged
         case checking
         case upToDate
-        case available(AppVersion)
+        case available(SemanticVersion)
         case failed(DisplayedError)
     }
 
@@ -33,7 +34,7 @@ final class UpdateMonitor {
 
     var runningVersion: String { updater.runningVersion }
 
-    var availableVersion: AppVersion? {
+    var availableVersion: SemanticVersion? {
         if case .available(let version) = state { version } else { nil }
     }
 

@@ -94,20 +94,11 @@ struct ScreenSaverInstaller {
 
     /// Returns true when an older copy was replaced.
     private func copy(_ source: URL, to destination: URL) throws -> Bool {
-        // Not a `.saver` name, so the system never lists the half-copied bundle.
-        let staged = folder.appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString)")
-        let replacing = FileManager.default.fileExists(atPath: destination.path)
+        let replacing: Bool
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try FileManager.default.copyItem(at: source, to: staged)
-            if replacing {
-                _ = try FileManager.default.replaceItemAt(destination, withItemAt: staged)
-            } else {
-                try FileManager.default.moveItem(at: staged, to: destination)
-            }
+            replacing = try StagedCopy.place(source, at: destination)
         } catch {
             AppLog.app.error("saver_install_failed error=\(error.localizedDescription, privacy: .public)")
-            removeStagedCopy(staged)
             throw AppError.saverInstallFailed(message: error.localizedDescription)
         }
         AppLog.app.info("saver_installed path=\(destination.path, privacy: .public) replaced=\(replacing)")
@@ -127,14 +118,5 @@ struct ScreenSaverInstaller {
 
     func openSettings() throws {
         try SystemSettings.open(pane.url)
-    }
-
-    private func removeStagedCopy(_ staged: URL) {
-        guard FileManager.default.fileExists(atPath: staged.path) else { return }
-        do {
-            try FileManager.default.removeItem(at: staged)
-        } catch {
-            AppLog.app.error("saver_staged_cleanup_failed error=\(error.localizedDescription, privacy: .public)")
-        }
     }
 }

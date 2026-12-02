@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 
 @testable import ScreenISOCore
 
@@ -199,5 +200,14 @@ struct TemporaryDirectory {
 
     func remove() throws {
         try FileManager.default.removeItem(at: url)
+    }
+}
+
+/// For `defer`: a directory that cannot be removed is recorded as an issue of the test.
+func cleanUp(_ directory: TemporaryDirectory) {
+    do {
+        try directory.remove()
+    } catch {
+        Issue.record(error, "Could not remove \(directory.url.path)")
     }
 }

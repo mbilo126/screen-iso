@@ -71,7 +71,7 @@ struct SystemIssueTests {
 @Suite("System summary")
 struct SystemSummaryTests {
     static func available() throws -> UpdateMonitor.State {
-        .available(try #require(AppVersion("0.1.4")))
+        .available(try #require(SemanticVersion("0.1.4")))
     }
 
     @Test("an operation comes before the issues, the issues before an update")

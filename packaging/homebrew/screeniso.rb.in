@@ -25,6 +25,9 @@ cask "screeniso" do
     "~/Library/Preferences/it.yellowtech.screeniso.plist",
     "~/Library/Screen Savers/ScreenISOSaver.saver",
     "~/Library/Screen Savers/ScreenISOClawd.saver",
+    "~/Library/Screen Savers/ScreenISO-*.saver",
+    "~/Library/Caches/ScreenISO",
+    "~/.claude/skills/screeniso-salvaschermo",
   ]
 
   caveats <<~EOS

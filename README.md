@@ -257,3 +257,7 @@ Il pannello e `--status` controllano solo che il file della regola esista, senza
 - **Assertion `-s`.** `caffeinate -s` ha effetto solo con l'alimentatore collegato.
 - **Assertion `-u`.** Verificato su macOS 26.6.2 che l'assertion `UserIsActive` creata senza timeout resta attiva e senza scadenza; non è stata provata per ore.
 - **Regola sudoers.** Provata su macOS 26.6.2: la regola passa `visudo`, viene installata in `/etc/sudoers.d/screeniso` e Coperchio imposta `disablesleep` a 1 e a 0. Non è verificato come `osascript` si comporta in tutti i casi di annullamento del prompt: l'app riconosce l'errore AppleScript `-128` come annullamento e tratta ogni altro codice come errore.
+
+## Licenza
+
+MIT, vedi [`LICENSE`](LICENSE).

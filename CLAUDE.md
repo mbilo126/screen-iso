@@ -14,6 +14,7 @@ Swift 6 con SwiftPM, SwiftUI (`MenuBarExtra`) per l'app, Objective-C per i bundl
 - `assets/logo.svg`: logo. `make icon` ne ricava `Resources/AppIcon.icns`, l'icona dell'app, che è committata.
 - `assets/readme/`: immagini del README. Il pannello viene dai frame della pagina "Proposta B, Moduli" del file FigCraft `~/Documents/FigCraft/ScreenISO.figcraft`, esportati a 2x e tagliati a 920x1320; i salvaschermi dalle render di `Saver/verify.sh`, ridotte a 1512 px.
 - `Resources/Previews/`: MP4 delle anteprime dei salvaschermi nel pannello, uno per `.saver`, committati. `make previews` li rigenera.
+- `Resources/ClaudeSkill/screeniso-salvaschermo/`: skill di Claude Code inclusa nell'app e installata dal pannello in `~/.claude/skills`. Porta Claude Code nel repository dei salvaschermi della community, `mbilo126/screeniso-savers` (copia locale in `~/Documents/Michele/screeniso-savers`), da cui l'app legge il catalogo.
 - `packaging/homebrew/`: modello del cask, reso da `scripts/release.sh` e pubblicato nel tap `mbilo126/homebrew-screeniso`.
 - `Tests/ScreenISOCoreTests`: test con Swift Testing (`import Testing`). XCTest non è disponibile senza Xcode.
 

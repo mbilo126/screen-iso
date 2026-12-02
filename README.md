@@ -36,6 +36,8 @@ Fa:
 - attiva e disattiva `pmset disablesleep`, che tiene sveglio il Mac anche a coperchio chiuso;
 - blocca lo schermo con la schermata di blocco di macOS, oppure avviando il salvaschermo;
 - include due salvaschermi: ScreenISO, con un motivo Truchet, e ScreenISO Clawd, con Clawd che rimbalza sull'ora e dice se Claude Code sta lavorando;
+- mostra i salvaschermi della community, fatti dai colleghi con Claude Code e pubblicati nel repository `mbilo126/screeniso-savers`, con il nome di chi li ha fatti, e li installa al clic;
+- installa su richiesta una skill di Claude Code con cui chiunque può creare un salvaschermo e proporlo al catalogo;
 - verifica che il blocco sia avvenuto davvero, altrimenti lo segnala;
 - scrive un registro append-only in formato JSON Lines.
 
@@ -45,7 +47,7 @@ Non fa:
 - non cambia l'impostazione che fa chiedere la password subito dopo il blocco: la controlla e apre il pannello delle Impostazioni di Sistema dove si cambia;
 - non spegne le attività da sola: né allo sblocco, né a tempo;
 - non sorveglia il processo che sta lavorando: solo il salvaschermo ScreenISO Clawd legge, in sola lettura, se una sessione di Claude Code risulta al lavoro;
-- non installa aggiornamenti da sola: li segnala nel pannello e li installa quando lo chiedi;
+- non installa aggiornamenti da sola: li segnala nel pannello e li installa quando lo chiedi. Fa eccezione la skill di Claude Code, che una volta installata segue la versione dell'app;
 - non si avvia al login.
 
 ## Requisiti
@@ -63,9 +65,10 @@ make build
 Produce `build/ScreenISO.app`, che contiene:
 
 - `Contents/MacOS/ScreenISO`, compilato in release (solo arm64: senza Xcode SwiftPM non produce binari universali);
-- `Contents/Info.plist` con bundle id `it.yellowtech.screeniso`, versione 0.1.5, `LSUIElement` attivo (nessuna icona nel Dock);
+- `Contents/Info.plist` con bundle id `it.yellowtech.screeniso`, versione 0.2.0, `LSUIElement` attivo (nessuna icona nel Dock);
 - `Contents/Resources/AppIcon.icns`, l'icona dell'app;
-- `Contents/Resources/ScreenISOSaver.saver` e `Contents/Resources/ScreenISOClawd.saver`, compilati da `Saver/build.sh`.
+- `Contents/Resources/ScreenISOSaver.saver` e `Contents/Resources/ScreenISOClawd.saver`, compilati da `Saver/build.sh`;
+- `Contents/Resources/ClaudeSkill/screeniso-salvaschermo`, la skill di Claude Code, copiata da `Resources/ClaudeSkill`.
 
 Lo script `scripts/bundle.sh` si ferma al primo passo che fallisce. La firma è ad-hoc: prima i salvaschermi annidati, poi l'app, infine `codesign --verify --deep --strict`.
 
@@ -95,7 +98,7 @@ Per leggere lo stato del sistema senza aprire l'interfaccia:
 build/ScreenISO.app/Contents/MacOS/ScreenISO --status
 ```
 
-Stampa un JSON con la politica di blocco, lo stato di `SleepDisabled`, la regola sudoers, la disponibilità della funzione di blocco e di Touch ID, se almeno uno dei due salvaschermi è installato e se uno dei due risulta selezionato. È in sola lettura.
+Stampa un JSON con la politica di blocco, lo stato di `SleepDisabled`, la regola sudoers, la disponibilità della funzione di blocco e di Touch ID, se almeno uno dei due salvaschermi inclusi è installato (`screenSaverInstalled`), se ne è installato almeno uno della community (`communitySaverInstalled`) e se uno dei salvaschermi di ScreenISO risulta selezionato. È in sola lettura.
 
 ## Installazione
 
@@ -131,7 +134,7 @@ Il pannello è una pagina sola, a moduli: Sveglio e Coperchio in alto, il salvas
 
 1. **Password subito al blocco.** Se macOS concede un ritardo prima di chiedere la password, lo schermo bloccato potrebbe riaprirsi senza autenticazione. Finché è così il blocco e l'avvio del salvaschermo restano disattivati. ScreenISO non modifica questa impostazione: il pulsante "Impostazioni" accanto a "Password non chiesta subito" apre il pannello delle Impostazioni di Sistema, dove la richiesta della password dopo l'avvio del salvaschermo o lo spegnimento dello schermo va impostata su "Immediatamente". Tornando al pannello di ScreenISO l'avviso sparisce.
 
-2. **Salvaschermi (facoltativo).** Servono solo per il modulo Salvaschermo. La freccia apre la scelta, con un'anteprima per ogni salvaschermo che si anima al passaggio del puntatore: un clic copia i due `.saver` inclusi nell'app in `~/Library/Screen Savers/`, se mancano o sono diversi, e imposta quello scelto per tutti gli schermi e gli spazi. Quello in uso ha il bordo evidenziato. Come funziona la scelta è descritto in "Scelta del salvaschermo". Se non riesce, il pannello dice perché e indica il percorso per farla a mano nelle Impostazioni di Sistema: i salvaschermi stanno nella sezione Altro; su macOS 26 in Sfondo, dietro il pulsante "Salvaschermo…", fino a macOS 15 in un pannello Salvaschermo a sé. Quando in macOS è scelto un altro salvaschermo, il modulo lo dice. Dopo una nuova build dell'app, se uno dei salvaschermi installati è diverso da quello incluso o manca (per esempio dopo l'aggiornamento da una versione che aveva solo ScreenISO), Sistema lo segnala e offre "Aggiorna": sostituisce le copie installate e termina il processo `legacyScreenSaver` dell'utente, che macOS riavvia da solo con il codice nuovo.
+2. **Salvaschermi (facoltativo).** Servono solo per il modulo Salvaschermo. La freccia apre la scelta, con un'anteprima per ogni salvaschermo che si anima al passaggio del puntatore: un clic copia i due `.saver` inclusi nell'app in `~/Library/Screen Savers/`, se mancano o sono diversi, e imposta quello scelto per tutti gli schermi e gli spazi. Quello in uso ha il bordo evidenziato. Come funziona la scelta è descritto in "Scelta del salvaschermo". Se non riesce, il pannello dice perché e indica il percorso per farla a mano nelle Impostazioni di Sistema: i salvaschermi stanno nella sezione Altro; su macOS 26 in Sfondo, dietro il pulsante "Salvaschermo…", fino a macOS 15 in un pannello Salvaschermo a sé. Quando in macOS è scelto un altro salvaschermo, il modulo lo dice. Dopo una nuova build dell'app, se uno dei salvaschermi installati è diverso da quello incluso o manca (per esempio dopo l'aggiornamento da una versione che aveva solo ScreenISO), Sistema lo segnala e offre "Aggiorna": sostituisce le copie installate e termina il processo `legacyScreenSaver` dell'utente, che macOS riavvia da solo con il codice nuovo. La scelta ha due linguette, "Inclusi" e "Community": la seconda è descritta in "Salvaschermi della community".
 
 3. **Regola sudoers (facoltativa).** Serve solo per Coperchio. "Installa", dentro Sistema, mostra il prompt di amministratore di macOS; "Rimuovi" la toglie. Che manchi non conta come un problema da sistemare.
 
@@ -179,6 +182,23 @@ macOS non offre un'API per scegliere il salvaschermo. ScreenISO scrive la scelta
 3. sostituisce solo le voci del salvaschermo, per tutti gli schermi e gli spazi, e lascia quelle dello sfondo come sono; se sfondo e salvaschermo erano un'unica scelta li separa e lo sfondo resta quello;
 4. riavvia `WallpaperAgent`, il processo dell'utente che gestisce l'archivio, aspetta due secondi e rilegge la scelta: se macOS non l'ha mantenuta lo segnala;
 5. termina `legacyScreenSaver`, che potrebbe avere ancora caricato il salvaschermo precedente.
+
+### Salvaschermi della community
+
+I colleghi creano i propri salvaschermi con Claude Code e li pubblicano nel repository pubblico [`mbilo126/screeniso-savers`](https://github.com/mbilo126/screeniso-savers). Ogni salvaschermo è un bundle `.saver` nativo in Objective-C, come i due inclusi. Entra nel catalogo con una pull request: la CI del repository controlla il manifest, che l'autore dichiarato sia chi ha aperto la pull request e quali simboli importa il binario, poi il maintainer la rivede. Al merge la CI compila il bundle dal sorgente approvato, lo firma ad-hoc, lo pubblica come release (`<id>-v<versione>`, con lo zip e il video di anteprima) e rigenera il catalogo. Le regole per chi crea un salvaschermo sono nel `CLAUDE.md` di quel repository.
+
+Nel pannello i salvaschermi della community stanno nella linguetta "Community" della scelta del salvaschermo, che accanto al nome mostra quanti sono. La scelta si apre sulla linguetta del salvaschermo in uso. In cima c'è il riquadro "Crea il tuo con Claude Code", sotto l'elenco: per ogni salvaschermo l'anteprima, che si anima al passaggio del puntatore, il nome, l'autore e la versione, e a destra l'azione. "Installa" lo scarica e lo sceglie, "Usa" sceglie uno già installato, "Aggiorna" installa la versione nuova, "In uso" segna quello scelto. Un salvaschermo pubblicato da meno di sette giorni e non installato porta l'etichetta "NUOVO". Al passaggio del puntatore compaiono la descrizione, l'account GitHub dell'autore e la versione. Funziona così:
+
+1. **Catalogo.** All'apertura della scelta ScreenISO legge `catalog.json` dal branch `catalog` del repository (`raw.githubusercontent.com`), con la stessa richiesta HTTPS senza dati dell'utente, cookie né cache usata per gli aggiornamenti. Lo rilegge se l'ultima lettura ha più di un'ora o è fallita. Un catalogo con anche una sola voce malformata viene scartato tutto e il pannello lo dice: nomi e identificativi sono derivati dall'identificativo della voce (`ScreenISO-<id>.saver`, `it.yellowtech.screeniso.community.<id>`), quindi una voce non può indicare file fuori dalla cartella dei salvaschermi.
+2. **Anteprime.** I video vengono scaricati in `~/Library/Caches/ScreenISO/Previews`, uno per versione, e da lì riusati anche offline.
+3. **Installazione.** Un clic su una scheda scarica lo zip della release, ne confronta lo SHA-256 con quello del catalogo e solo se coincide lo estrae in una cartella temporanea. Il contenuto deve essere esattamente il bundle atteso, con identificativo, versione, eseguibile e classe principale uguali a quelli della voce, e la firma deve passare `codesign --verify --strict`. Poi il bundle prende il posto di un'eventuale copia precedente in `~/Library/Screen Savers` con lo stesso scambio in un passo usato per i salvaschermi inclusi, e viene scelto come quelli.
+4. **Aggiornamenti.** Quando il catalogo ha una versione più recente di quella installata, la riga mostra "Aggiorna"; il clic installa la versione nuova e la sceglie.
+
+Per provare un catalogo prima di pubblicarlo, chi mantiene il repository può avviare l'app con la variabile d'ambiente `SCREENISO_COMMUNITY_CATALOG_URL` che punta a una copia servita sul Mac, per esempio `http://127.0.0.1:8765/catalog.json`. Oltre a HTTPS viene accettato solo HTTP su loopback (`127.0.0.1`, `localhost`, `::1`), e solo per le voci di un catalogo letto da lì.
+
+Un salvaschermo della community in uso viene riconosciuto anche senza catalogo, dal suo `Info.plist`: il modulo Salvaschermo mostra il suo nome, l'autore scritto nel bundle (`ScreenISOAuthorName`) e l'anteprima salvata. Dal pannello non si rimuove: si toglie cancellando `ScreenISO-<id>.saver` da `~/Library/Screen Savers`.
+
+**Skill di Claude Code.** Il riquadro "Crea il tuo con Claude Code", in cima alla linguetta Community, installa su richiesta la skill `screeniso-salvaschermo` in `~/.claude/skills`. Con la skill installata basta chiedere a Claude Code, da qualunque cartella, "crea un salvaschermo per ScreenISO": la skill trova o clona il repository della community e fa seguire a Claude Code il suo `CLAUDE.md`, che guida la creazione del salvaschermo e, con la conferma dell'utente, apre la pull request (da un fork, se l'utente non ha i permessi di scrittura). La skill sta in `Resources/ClaudeSkill` e viaggia con l'app: a ogni avvio, se è installata ed è diversa da quella inclusa, ScreenISO la sostituisce. Una skill mai installata resta assente. "Rimuovi" la sposta nel Cestino. Senza la cartella `~/.claude` il riquadro dice che Claude Code non risulta installato e non offre niente; una cartella di configurazione spostata con `CLAUDE_CONFIG_DIR` non viene considerata.
 
 ### Salvaschermo ScreenISO Clawd
 
@@ -263,6 +283,10 @@ Il pannello e `--status` controllano solo che il file della regola esista, senza
 
 **Installazione con Homebrew.** Il cask toglie l'attributo di quarantena dall'app dopo averla installata (`xattr -cr`), perché senza notarizzazione Gatekeeper ne bloccherebbe l'avvio. In questo modo macOS non controlla l'app: l'unica verifica è lo `sha256` dello zip scritto nel cask, che garantisce che il file scaricato sia quello pubblicato nella release, non chi l'ha compilato. Chi non vuole fidarsi del binario può compilare dal sorgente.
 
+**Salvaschermi della community.** Sono codice nativo che macOS carica nel processo `legacyScreenSaver`, la cui sandbox permette di leggere tutto il disco (`com.apple.security.temporary-exception.files.absolute-path.read-only` su `/`), di usare la rete in uscita e in ingresso e di caricare codice non firmato da Apple (`com.apple.security.cs.disable-library-validation`): letto con `codesign -d --entitlements` su macOS 26.6. Un salvaschermo malevolo potrebbe quindi leggere file dell'utente e inviarli fuori. Le difese stanno nel repository della community: il binario lo compila solo la CI dal sorgente revisionato, mai chi propone il salvaschermo; la CI rifiuta i binari che importano funzioni di rete, di processo, di lettura di file, di accesso agli appunti o di ricerca dinamica di classi e simboli, o che linkano framework fuori da un elenco ammesso; il maintainer rivede ogni pull request prima del merge. ScreenISO, da parte sua, installa solo lo zip il cui SHA-256 coincide con quello del catalogo e solo il bundle che corrisponde alla voce. La firma resta ad-hoc: garantisce l'integrità del bundle, non chi l'ha prodotto. Chi controlla `mbilo126/screeniso-savers` decide che cosa finisce nel catalogo.
+
+**Skill di Claude Code.** Viene scritta in `~/.claude/skills/screeniso-salvaschermo` solo dopo il clic su "Installa" e non tocca altri file della configurazione di Claude Code. Chiede conferma all'utente prima del push e della pull request.
+
 **Aggiornamenti.** Il controllo legge solo la versione scritta nel cask del tap. L'installazione passa da `brew update` e `brew upgrade`, quindi dalla stessa verifica dell'installazione: lo `sha256` dello zip scritto nel cask. ScreenISO non scarica e non sostituisce file per conto suo. Chi controlla il tap decide che cosa viene installato: per questo l'aggiornamento parte solo su richiesta.
 
 ## Limiti noti
@@ -278,6 +302,7 @@ Il pannello e `--status` controllano solo che il file della regola esista, senza
 - **Salvaschermo selezionato.** macOS non offre un'API per sapere quale salvaschermo è scelto nelle Impostazioni. Il pannello legge la scelta dall'archivio privato degli sfondi (`~/Library/Application Support/com.apple.wallpaper/Store/Index.plist`), nello stesso formato descritto in "Scelta del salvaschermo"; `--status` cerca nello stesso file il nome dei bundle di ScreenISO. Sono controlli indicativi: non disattivano l'avvio del salvaschermo.
 - **Icona nella barra dei menu.** macOS legge la posizione di un'icona solo quando la crea, dalla preferenza non documentata `NSStatusItem Preferred Position Item-0` dell'app. Il pulsante "Mostra" scrive quella preferenza e riavvia l'app. Provato su macOS 26.6.2 con una barra piena: l'icona passa da dietro il notch a visibile, e al suo posto macOS nasconde l'icona più a sinistra di un'altra app. Togliere e rimettere l'icona senza riavviare non è praticabile: su macOS 26.6.2 blocca l'app.
 - **Aggiornamento dal pannello.** Vale solo per la copia in `/Applications` installata con Homebrew nel prefisso standard `/opt/homebrew`. La sequenza `brew update` e `brew upgrade` è stata provata in un prefisso Homebrew isolato, lanciata da un'app segnaposto firmata ad-hoc. Il percorso completo (clic, sostituzione dell'app in `/Applications`, riavvio) non è ancora stato provato su un'installazione reale: i test coprono il confronto delle versioni, lo stato mostrato nel pannello e le chiamate a `brew` con dei fake. `/Applications` può richiedere a ScreenISO il permesso Gestione app (Impostazioni di Sistema, Privacy e sicurezza). Se `brew` chiede la password di amministratore l'aggiornamento fallisce e il pannello mostra l'errore: in quel caso si aggiorna dal Terminale.
+- **Salvaschermi della community.** Il percorso è stato provato il 2 dicembre 2026 su macOS 26.6.2, con il repository ancora privato: pull request accettata dalla CI, release e catalogo pubblicati dopo il merge, catalogo e zip della release serviti in locale con `SCREENISO_COMMUNITY_CATALOG_URL`, installazione e scelta dal pannello, caricamento in `legacyScreenSaver` (l'anteprima nelle Impostazioni di Sistema si anima, il log non riporta errori). Non è provata la lettura del catalogo da `raw.githubusercontent.com`, che richiede il repository pubblico, né un salvaschermo della community avviato a schermo bloccato.
 - **Assertion `-s`.** `caffeinate -s` ha effetto solo con l'alimentatore collegato.
 - **Assertion `-u`.** Verificato su macOS 26.6.2 che l'assertion `UserIsActive` creata senza timeout resta attiva e senza scadenza; non è stata provata per ore.
 - **Regola sudoers.** Provata su macOS 26.6.2: la regola passa `visudo`, viene installata in `/etc/sudoers.d/screeniso` e Coperchio imposta `disablesleep` a 1 e a 0. Non è verificato come `osascript` si comporta in tutti i casi di annullamento del prompt: l'app riconosce l'errore AppleScript `-128` come annullamento e tratta ogni altro codice come errore.

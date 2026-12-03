@@ -124,7 +124,7 @@ Dopo `make build`, copia `build/ScreenISO.app` in `/Applications`. Un'app compil
 
 ### Dopo l'installazione
 
-Aprendo l'app compare una finestra con il pannello e l'icona `lock.shield` nella barra dei menu, da cui si riapre lo stesso pannello. L'icona è piena finché almeno un'attività tiene sveglio il Mac. L'app non ha icona nel Dock: chiudere la finestra non la termina, e aprirla di nuovo dal Finder o da Spotlight rimostra la finestra.
+Aprendo l'app compare l'icona `lock.shield` nella barra dei menu e il pannello si apre sotto l'icona, come con un clic. L'icona è piena finché almeno un'attività tiene sveglio il Mac. L'app non ha icona nel Dock: aprirla di nuovo dal Finder o da Spotlight riapre il pannello. Se macOS non disegna l'icona, per esempio perché la barra è piena e la notch la copre, il pannello compare invece in una finestra, con il pulsante che riporta l'icona in vista.
 
 Quando la barra dei menu è piena macOS non disegna le icone che non ci stanno, a partire dalle ultime arrivate: su un Mac con il notch l'icona di ScreenISO può restare nascosta. In quel caso Sistema mostra "Icona nascosta dalla barra" con il pulsante "Mostra", che riavvia ScreenISO e mette l'icona accanto a quelle di sistema. Il riavvio spegne le opzioni di `caffeinate` attive, che vanno riattivate; `SleepDisabled` resta com'è.
 

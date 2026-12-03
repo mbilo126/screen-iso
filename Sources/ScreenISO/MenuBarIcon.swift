@@ -16,15 +16,61 @@ struct MenuBarIcon {
     nonisolated static let positionKey = "NSStatusItem Preferred Position Item-0"
     nonisolated static let positionNextToSystemIcons = 1.0
     nonisolated static let statusWindowClassName = "NSStatusBarWindow"
+    /// The window SwiftUI opens under the icon is a generic `MenuBarExtraWindow<AnyView>`, with a mangled name.
+    nonisolated static let panelWindowClassFragment = "MenuBarExtraWindow"
 
     var store: any MenuBarPositionStoring = UserDefaults.standard
 
     /// True when the icon exists but macOS is not drawing it. Without a status item there is nothing to report.
     var isHidden: Bool {
-        guard let window = NSApp.windows.first(where: { $0.className == Self.statusWindowClassName }) else {
-            return false
-        }
+        guard let window = statusWindow else { return false }
         return !window.occlusionState.contains(.visible)
+    }
+
+    /// The button of the icon on the screen with the pointer, else on another screen, while macOS draws it there: every
+    /// screen with a menu bar has its own copy. Nil before the status item exists and while it is hidden everywhere.
+    var visibleButton: NSStatusBarButton? {
+        let drawn = statusWindows.filter { $0.occlusionState.contains(.visible) }
+        let pointer = NSEvent.mouseLocation
+        let window = drawn.first { $0.screen?.frame.contains(pointer) == true } ?? drawn.first
+        return window?.contentView.flatMap(Self.statusButton(in:))
+    }
+
+    /// The panel under the icon, while it is open.
+    var openPanel: NSWindow? {
+        NSApp.windows.first { $0.className.contains(Self.panelWindowClassFragment) && $0.isVisible }
+    }
+
+    /// SwiftUI places the panel under the icon only when the app is already active at the click, and leaves it below
+    /// the screen otherwise. This puts a panel that is off every screen where SwiftUI would have put it.
+    func placePanel(_ panel: NSWindow, under button: NSStatusBarButton) {
+        guard panel.screen == nil, let icon = button.window, let screen = icon.screen else { return }
+        panel.setFrameOrigin(
+            Self.panelOrigin(panelSize: panel.frame.size, iconFrame: icon.frame, screenFrame: screen.visibleFrame))
+        AppLog.app.info("panel_placed_under_icon")
+    }
+
+    /// Measured on macOS 26.6: the right edges line up and the panel starts 2 points below the icon. It stays within
+    /// the screen when the icon is near its left edge.
+    nonisolated static func panelOrigin(panelSize: NSSize, iconFrame: NSRect, screenFrame: NSRect) -> NSPoint {
+        let x = max(min(iconFrame.maxX, screenFrame.maxX) - panelSize.width, screenFrame.minX)
+        return NSPoint(x: x, y: iconFrame.minY - 2 - panelSize.height)
+    }
+
+    private var statusWindow: NSWindow? {
+        statusWindows.first
+    }
+
+    private var statusWindows: [NSWindow] {
+        NSApp.windows.filter { $0.className == Self.statusWindowClassName }
+    }
+
+    private static func statusButton(in view: NSView) -> NSStatusBarButton? {
+        if let button = view as? NSStatusBarButton { return button }
+        for subview in view.subviews {
+            if let button = statusButton(in: subview) { return button }
+        }
+        return nil
     }
 
     /// Takes effect the next time the app starts.

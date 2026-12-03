@@ -265,6 +265,27 @@ struct MenuBarIconTests {
         #expect(store.values == ["NSStatusItem Preferred Position Item-0": 1])
     }
 
+    @Test("a panel placed by hand ends under the icon, right edges aligned, as SwiftUI places it")
+    func panelUnderIcon() {
+        // Frames measured on macOS 26.6 on a 1470x956 screen: icon and panel as SwiftUI placed them.
+        let origin = MenuBarIcon.panelOrigin(
+            panelSize: NSSize(width: 360, height: 338), iconFrame: NSRect(x: 1141, y: 923, width: 30, height: 33),
+            screenFrame: NSRect(x: 0, y: 0, width: 1470, height: 923))
+
+        #expect(origin == NSPoint(x: 811, y: 583))
+    }
+
+    @Test("a panel placed by hand stays within the screen of an icon near its left edge")
+    func panelWithinScreen() {
+        let screen = NSRect(x: 1470, y: 0, width: 1920, height: 1050)
+
+        let origin = MenuBarIcon.panelOrigin(
+            panelSize: NSSize(width: 360, height: 338), iconFrame: NSRect(x: 1500, y: 1050, width: 30, height: 30),
+            screenFrame: screen)
+
+        #expect(origin.x == screen.minX)
+    }
+
     @Test("the notice says that the app restarts and what it switches off")
     func notice() {
         #expect(Labels.menuBarIconHiddenNotice.contains("riavvia"))

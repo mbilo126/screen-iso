@@ -35,10 +35,12 @@ struct PanelView: View {
         }
     }
 
+    /// The menu bar window keeps its views between openings: what must be fresh at every opening is read again here.
     private func refresh() {
         model.saverPicker.load()
         Task { await model.refreshStatus() }
         Task { await model.updates.checkIfStale() }
+        Task { await model.saverPicker.loadCommunityIfStale() }
     }
 }
 

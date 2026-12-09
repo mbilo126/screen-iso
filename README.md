@@ -65,7 +65,7 @@ make build
 Produce `build/ScreenISO.app`, che contiene:
 
 - `Contents/MacOS/ScreenISO`, compilato in release (solo arm64: senza Xcode SwiftPM non produce binari universali);
-- `Contents/Info.plist` con bundle id `it.yellowtech.screeniso`, versione 0.2.1, `LSUIElement` attivo (nessuna icona nel Dock);
+- `Contents/Info.plist` con bundle id `it.yellowtech.screeniso`, versione 0.2.2, `LSUIElement` attivo (nessuna icona nel Dock);
 - `Contents/Resources/AppIcon.icns`, l'icona dell'app;
 - `Contents/Resources/ScreenISOSaver.saver` e `Contents/Resources/ScreenISOClawd.saver`, compilati da `Saver/build.sh`;
 - `Contents/Resources/ClaudeSkill/screeniso-salvaschermo`, la skill di Claude Code, copiata da `Resources/ClaudeSkill`.

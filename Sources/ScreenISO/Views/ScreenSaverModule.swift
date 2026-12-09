@@ -148,7 +148,7 @@ private struct ScreenSaverChoice: View {
             if (status.screenSaverInstalled || status.communitySaverInstalled) && picker.selection == .loaded(nil) {
                 NoticeLine(kind: .warning, text: Labels.saverNotSelectedNotice)
             }
-            SaverChoiceTabs(tab: Binding(get: { tab }, set: { pickedTab = $0 }), communityCount: communityCount)
+            SaverChoiceTabs(tab: Binding(get: { tab }, set: { pick($0) }), communityCount: communityCount)
             switch tab {
             case .included:
                 includedSavers
@@ -175,6 +175,14 @@ private struct ScreenSaverChoice: View {
 
     private var communityCount: Int? {
         if case .loaded(let savers) = picker.community { savers.count } else { nil }
+    }
+
+    /// Every click on Community reads the catalog again, even when the tab is already open, past the hour it keeps.
+    private func pick(_ value: SaverChoiceTab) {
+        pickedTab = value
+        if value == .community {
+            Task { await picker.loadCommunity() }
+        }
     }
 
     private var includedSavers: some View {

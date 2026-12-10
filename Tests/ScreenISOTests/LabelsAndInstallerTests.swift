@@ -11,18 +11,18 @@ struct LabelsTests {
         #expect(Labels.title(of: kind).hasSuffix("(caffeinate \(kind.caffeinateFlag))"))
     }
 
-    @Test("Sveglio says what is really on")
+    @Test("Schermo acceso says what is really on")
     func awakeDetail() {
         #expect(Labels.awakeDetail(active: []) == "Stop normale")
-        #expect(Labels.awakeDetail(active: PowerAssertionKind.keepAwake) == "Schermo sempre acceso")
-        #expect(Labels.awakeDetail(active: Set(PowerAssertionKind.allCases)) == "Schermo sempre acceso")
+        #expect(Labels.awakeDetail(active: PowerAssertionKind.keepAwake) == "Non si spegne da solo")
+        #expect(Labels.awakeDetail(active: Set(PowerAssertionKind.allCases)) == "Non si spegne da solo")
         #expect(Labels.awakeDetail(active: [.userIsActive, .preventIdleSystemSleep]) == "Solo caffeinate -i -u")
     }
 
-    @Test("Coperchio says what happens when the lid closes")
+    @Test("Attivo da chiuso says what happens when the lid closes")
     func lidDetail() {
-        #expect(Labels.lidDetail(sleepDisabled: true, ruleInstalled: true) == "Sveglio anche chiuso")
-        #expect(Labels.lidDetail(sleepDisabled: true, ruleInstalled: false) == "Sveglio anche chiuso")
+        #expect(Labels.lidDetail(sleepDisabled: true, ruleInstalled: true) == "Niente stop alla chiusura")
+        #expect(Labels.lidDetail(sleepDisabled: true, ruleInstalled: false) == "Niente stop alla chiusura")
         #expect(Labels.lidDetail(sleepDisabled: false, ruleInstalled: true) == "Stop alla chiusura")
         #expect(Labels.lidDetail(sleepDisabled: false, ruleInstalled: false) == Labels.lidRuleMissing)
     }

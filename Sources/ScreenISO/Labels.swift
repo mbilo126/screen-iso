@@ -2,12 +2,12 @@ import Foundation
 import ScreenISOCore
 
 enum Labels {
-    static let awakeTitle = "Sveglio"
+    static let awakeTitle = "Schermo acceso"
     static let awakeHelp =
-        "Lo schermo non si spegne e il Mac non va in stop per inattività, a coperchio aperto (caffeinate -d -i)"
-    static let lidTitle = "Coperchio"
+        "Lo schermo non si spegne e il Mac non va in stop per inattività, a Mac aperto (caffeinate -d -i)"
+    static let lidTitle = "Attivo da chiuso"
     static let lidRuleMissing = "Serve la regola sudoers"
-    static let sleepDisabledHelp = "Il Mac non va in stop nemmeno a coperchio chiuso (pmset disablesleep)"
+    static let sleepDisabledHelp = "Il Mac non va in stop nemmeno da chiuso (pmset disablesleep)"
     static let menuBarIconHiddenNotice =
         "L'icona di ScreenISO non è visibile nella barra dei menu: la barra è piena. Il pulsante riavvia ScreenISO e mette l'icona accanto a quelle di sistema. Le opzioni di caffeinate attive vengono spente."
 
@@ -18,13 +18,13 @@ enum Labels {
         "ScreenISO controlla e installa gli aggiornamenti solo per la copia in Applicazioni installata con Homebrew"
 
     static func awakeDetail(active: Set<PowerAssertionKind>) -> String {
-        if active.isSuperset(of: PowerAssertionKind.keepAwake) { return "Schermo sempre acceso" }
+        if active.isSuperset(of: PowerAssertionKind.keepAwake) { return "Non si spegne da solo" }
         if active.isEmpty { return "Stop normale" }
         return "Solo caffeinate " + active.sorted().map(\.caffeinateFlag).joined(separator: " ")
     }
 
     static func lidDetail(sleepDisabled: Bool, ruleInstalled: Bool) -> String {
-        if sleepDisabled { return "Sveglio anche chiuso" }
+        if sleepDisabled { return "Niente stop alla chiusura" }
         return ruleInstalled ? "Stop alla chiusura" : lidRuleMissing
     }
 
@@ -108,7 +108,7 @@ enum Labels {
     static let sudoRuleHelp =
         "Consente solo pmset -a disablesleep 0 e 1 senza password: serve per cambiare SleepDisabled"
     static let assertionsNotice =
-        "Sveglio accende -d e -i. Bloccare lo schermo non le spegne: lo fai tu, la durata o la batteria scarica."
+        "Schermo acceso attiva -d e -i. Bloccare lo schermo non le spegne: lo fai tu, la durata o la batteria scarica."
 
     static let durationTitle = "Durata"
     static let durationHelp =

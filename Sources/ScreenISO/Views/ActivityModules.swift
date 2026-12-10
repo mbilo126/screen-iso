@@ -1,7 +1,7 @@
 import ScreenISOCore
 import SwiftUI
 
-/// `Sveglio` and `Coperchio`, side by side and of the same size.
+/// `Schermo acceso` and `Attivo da chiuso`, side by side and of the same size.
 struct ActivityModules: View {
     let model: AppModel
     let status: SystemStatus

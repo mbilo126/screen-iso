@@ -135,12 +135,12 @@ final class AppModel {
         controller.activeAssertions.contains(kind)
     }
 
-    /// True when everything `Sveglio` switches on is active, whatever else is.
+    /// True when everything `Schermo acceso` switches on is active, whatever else is.
     var isAwakeActive: Bool {
         controller.activeAssertions.isSuperset(of: PowerAssertionKind.keepAwake)
     }
 
-    /// Leaves the other assertions as they are: Sveglio switches off only what it switches on.
+    /// Leaves the other assertions as they are: `Schermo acceso` switches off only what it switches on.
     func setAwake(_ active: Bool) {
         actionError = nil
         do {

@@ -119,7 +119,7 @@ private struct SystemDetails: View {
             .help(Labels.sudoRuleHelp)
         } else if !status.sleepDisabled {
             DetailRow(
-                icon: .symbol("info.circle"), title: "Regola sudoers", detail: "Facoltativa, per il coperchio chiuso"
+                icon: .symbol("info.circle"), title: "Regola sudoers", detail: "Facoltativa, per Attivo da chiuso"
             ) {
                 Button("Installa") {
                     Task { await model.installSudoRule() }

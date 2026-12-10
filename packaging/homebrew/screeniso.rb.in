@@ -31,7 +31,7 @@ cask "screeniso" do
   ]
 
   caveats <<~EOS
-    Coperchio (pmset disablesleep) needs a sudoers rule in /etc/sudoers.d/screeniso.
+    Attivo da chiuso (pmset disablesleep) needs a sudoers rule in /etc/sudoers.d/screeniso.
     Remove it from the panel (Sistema, "Rimuovi" next to "Regola sudoers") before uninstalling, or run:
       sudo rm /etc/sudoers.d/screeniso
   EOS

@@ -4,7 +4,7 @@ import Testing
 
 @testable import ScreenISO
 
-@Suite("Sveglio")
+@Suite("Schermo acceso")
 @MainActor
 struct AppModelAwakeTests {
     final class HeldAssertions: PowerAssertionManaging {

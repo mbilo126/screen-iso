@@ -46,7 +46,7 @@ struct AppModelLimitsTests {
         #expect(model.controller.limits.batteryThreshold == nil)
     }
 
-    @Test("a threshold raised to the charge switches Sveglio off")
+    @Test("a threshold raised to the charge switches Schermo acceso off")
     func thresholdReached() async {
         battery.state = BatteryState(percentage: 10, isOnBattery: true)
         let model = model()

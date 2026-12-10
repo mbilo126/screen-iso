@@ -124,6 +124,21 @@ struct ModuleLabels: View {
     }
 }
 
+/// A module one row high: `Schermata di blocco`, `Sistema` and `Durata`.
+struct SmallModule<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: 9) {
+            content
+        }
+        .padding(.horizontal, 11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: PanelMetrics.smallModuleHeight)
+        .moduleBackground()
+    }
+}
+
 /// A whole module that reacts to the pointer as a button.
 struct ModuleButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled

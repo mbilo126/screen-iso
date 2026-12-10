@@ -61,20 +61,6 @@ struct SystemModules: View {
     }
 }
 
-private struct SmallModule<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        HStack(spacing: 9) {
-            content
-        }
-        .padding(.horizontal, 11)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: PanelMetrics.smallModuleHeight)
-        .moduleBackground()
-    }
-}
-
 private struct SystemDetails: View {
     let model: AppModel
     let status: SystemStatus
@@ -106,6 +92,7 @@ private struct SystemDetails: View {
             }
             separator
             assertions
+            batteryThreshold
             separator
             Button {
                 model.quit()
@@ -219,6 +206,45 @@ private struct SystemDetails: View {
             .padding(.leading, DetailMetrics.leading)
             .padding(.trailing, PanelMetrics.padding)
             DetailNote(text: Labels.assertionsNotice)
+        }
+    }
+
+    /// Only on a Mac with a battery.
+    @ViewBuilder
+    private var batteryThreshold: some View {
+        if model.controller.battery != nil {
+            let threshold = model.controller.limits.batteryThreshold
+            DetailRow(
+                icon: .symbol("battery.25percent"), title: Labels.batteryTitle,
+                detail: Labels.batteryDetail(
+                    threshold: threshold, lastSwitchOff: model.controller.lastAutomaticSwitchOff)
+            ) {
+                HStack(spacing: 4) {
+                    Button {
+                        Task { await model.stepBatteryThreshold(up: false) }
+                    } label: {
+                        Image(systemName: "minus")
+                    }
+                    .disabled(threshold == nil)
+                    .accessibilityLabel(Labels.batteryLower)
+                    Text(Labels.batteryValue(threshold))
+                        .font(.subheadline.weight(.medium))
+                        .monospacedDigit()
+                        .frame(width: 34)
+                    Button {
+                        Task { await model.stepBatteryThreshold(up: true) }
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .disabled(threshold == BatteryThreshold.allowed.last)
+                    .accessibilityLabel(Labels.batteryRaise)
+                }
+                .buttonStyle(PillButtonStyle())
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Labels.batteryTitle)
+                .accessibilityValue(Labels.batteryValue(threshold))
+            }
+            .help(Labels.batteryHelp)
         }
     }
 

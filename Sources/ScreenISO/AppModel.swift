@@ -87,6 +87,13 @@ final class AppModel {
         // A menu bar agent has no windows most of the time; macOS must not reclaim it while it holds assertions.
         ProcessInfo.processInfo.disableAutomaticTermination("ScreenISO menu bar agent")
         syncClaudeSkill()
+        // `SleepDisabled` is read from the system: after a limit switched it off the panel must read it again.
+        controller.onAutomaticSwitchOff = { [weak self] in
+            await self?.refreshStatus()
+        }
+        Task {
+            await controller.startLimits()
+        }
         Task {
             await refreshStatus()
         }
@@ -133,7 +140,7 @@ final class AppModel {
         controller.activeAssertions.isSuperset(of: PowerAssertionKind.keepAwake)
     }
 
-    /// Leaves the other assertions as they are: nothing switches an activity off but the user.
+    /// Leaves the other assertions as they are: Sveglio switches off only what it switches on.
     func setAwake(_ active: Bool) {
         actionError = nil
         do {
@@ -168,6 +175,23 @@ final class AppModel {
             AppLog.app.error("sleep_disabled_change_failed code=\(ScreenISOError(error).code, privacy: .public)")
         }
         await refreshStatus()
+    }
+
+    // MARK: - Limits
+
+    /// A failure stays in the controller, which the panel shows.
+    func setDuration(_ duration: ActivityDuration?) async {
+        actionError = nil
+        do {
+            try await controller.setDuration(duration)
+        } catch {
+            AppLog.app.error("duration_change_failed code=\(ScreenISOError(error).code, privacy: .public)")
+        }
+    }
+
+    func stepBatteryThreshold(up: Bool) async {
+        actionError = nil
+        await controller.setBatteryThreshold(BatteryThreshold.stepped(controller.limits.batteryThreshold, up: up))
     }
 
     // MARK: - Lock

@@ -108,7 +108,61 @@ enum Labels {
     static let sudoRuleHelp =
         "Consente solo pmset -a disablesleep 0 e 1 senza password: serve per cambiare SleepDisabled"
     static let assertionsNotice =
-        "Sveglio accende -d e -i. Restano attive finché non le spegni o chiudi l'app, anche a schermo bloccato."
+        "Sveglio accende -d e -i. Bloccare lo schermo non le spegne: lo fai tu, la durata o la batteria scarica."
+
+    static let durationTitle = "Durata"
+    static let durationHelp =
+        "Passato questo tempo ScreenISO spegne le opzioni di caffeinate e SleepDisabled. Il conto parte quando accendi un'attività e riparte a ogni blocco avviato dal pannello. Un clic sulla durata scelta toglie il limite."
+
+    static func title(of duration: ActivityDuration) -> String {
+        switch duration {
+        case .tenMinutes: "10m"
+        case .thirtyMinutes: "30m"
+        case .oneHour: "1h"
+        case .twoHours: "2h"
+        }
+    }
+
+    static func spokenTitle(of duration: ActivityDuration) -> String {
+        switch duration {
+        case .tenMinutes: "10 minuti"
+        case .thirtyMinutes: "30 minuti"
+        case .oneHour: "1 ora"
+        case .twoHours: "2 ore"
+        }
+    }
+
+    static func durationDetail(
+        duration: ActivityDuration?, expiresAt: Date?, lastSwitchOff: AutomaticSwitchOff?
+    ) -> String {
+        if let expiresAt { return "Fino alle \(time(expiresAt))" }
+        if let lastSwitchOff, lastSwitchOff.trigger == .durationElapsed {
+            return "Spente alle \(time(lastSwitchOff.at))"
+        }
+        return duration == nil ? "Senza limite" : "Dall'accensione"
+    }
+
+    static let batteryTitle = "Batteria scarica"
+    static let batteryLower = "Abbassa la soglia"
+    static let batteryRaise = "Alza la soglia"
+    static let batteryHelp =
+        "Quando il Mac è senza alimentatore e la carica scende a questa percentuale, ScreenISO spegne le opzioni di caffeinate e SleepDisabled. Vale finché ScreenISO è aperto."
+
+    static func batteryValue(_ threshold: Int?) -> String {
+        threshold.map { "\($0)%" } ?? "Mai"
+    }
+
+    static func batteryDetail(threshold: Int?, lastSwitchOff: AutomaticSwitchOff?) -> String {
+        if let lastSwitchOff, lastSwitchOff.trigger == .batteryLow, let percentage = lastSwitchOff.batteryPercentage {
+            return "Spente alle \(time(lastSwitchOff.at)), al \(percentage)%"
+        }
+        guard let threshold else { return "Non spegne le attività" }
+        return "Spegne le attività al \(threshold)%"
+    }
+
+    private static func time(_ date: Date) -> String {
+        date.formatted(date: .omitted, time: .shortened)
+    }
 
     static func versionTitle(running: String, state: UpdateMonitor.State) -> String {
         if case .available(let latest) = state { return "Versione \(latest) disponibile" }

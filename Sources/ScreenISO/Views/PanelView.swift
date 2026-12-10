@@ -4,8 +4,9 @@ import SwiftUI
 
 struct PanelView: View {
     static let width: CGFloat = 360
-    static let idealHeight: CGFloat = 338
-    static let maxHeight: CGFloat = 720
+    static let idealHeight: CGFloat = 402
+    /// Sistema open with nothing to fix fits, and so does the panel on the smallest MacBook screen.
+    static let maxHeight: CGFloat = 780
 
     let model: AppModel
     /// For a window, which does not follow the height of its content by itself.
@@ -69,6 +70,7 @@ struct PanelContent: View {
                 ScreenSaverModule(model: model, status: status, isOpen: openSection == .screenSaver) {
                     toggle(.screenSaver)
                 }
+                DurationModule(model: model)
                 SystemModules(model: model, status: status, isOpen: openSection == .system) {
                     toggle(.system)
                 }
@@ -98,6 +100,7 @@ private struct LoadingModules: View {
         VStack(spacing: PanelMetrics.gap) {
             pair(height: PanelMetrics.largeModuleHeight)
             placeholder(height: PanelMetrics.heroHeight)
+            placeholder(height: PanelMetrics.smallModuleHeight)
             pair(height: PanelMetrics.smallModuleHeight)
         }
         .accessibilityElement(children: .ignore)

@@ -17,6 +17,7 @@ public enum ScreenISOError: Error, Equatable, Sendable {
     case powerAssertionReleaseFailed(kind: PowerAssertionKind, ioReturn: Int32)
     case screenLockNotImmediate(ScreenLockPolicy)
     case sudoRuleMissing
+    case powerSourceUnavailable(detail: String)
     case lockNotConfirmed(lockMode: LockMode)
     case lockAlreadyInProgress
     case fileWriteFailed(path: String, message: String)
@@ -46,6 +47,7 @@ public enum ScreenISOError: Error, Equatable, Sendable {
         case .powerAssertionReleaseFailed: "power_assertion_release_failed"
         case .screenLockNotImmediate: "screen_lock_not_immediate"
         case .sudoRuleMissing: "sudo_rule_missing"
+        case .powerSourceUnavailable: "power_source_unavailable"
         case .lockNotConfirmed: "lock_not_confirmed"
         case .lockAlreadyInProgress: "lock_already_in_progress"
         case .fileWriteFailed: "file_write_failed"
@@ -93,6 +95,8 @@ public enum ScreenISOError: Error, Equatable, Sendable {
             "The screen lock policy is not immediate: \(policy)"
         case .sudoRuleMissing:
             "The sudoers rule for pmset disablesleep is not active"
+        case .powerSourceUnavailable(let detail):
+            "The power source information is not available: \(detail)"
         case .lockNotConfirmed(let lockMode):
             "The screen lock could not be confirmed (lock mode \(lockMode.rawValue))"
         case .lockAlreadyInProgress:

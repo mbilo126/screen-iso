@@ -55,13 +55,41 @@ struct AppModelAwakeTests {
         func append(_ entry: AuditEntry) throws {}
     }
 
+    final class Battery: BatteryMonitoring {
+        var state: BatteryState?
+
+        func currentState() throws -> BatteryState? { state }
+        func startObserving(_ handler: @escaping @MainActor () async -> Void) throws {}
+        func stopObserving() {}
+    }
+
+    /// The duration never elapses: these tests only choose it.
+    final class NeverExpires: ExpiryScheduling {
+        func schedule(after delay: Duration, _ action: @escaping @MainActor () async -> Void) {}
+        func cancel() {}
+    }
+
+    final class MemoryLimits: ActivityLimitsStoring {
+        private var limits = ActivityLimits()
+
+        func load() -> ActivityLimits { limits }
+        func save(_ limits: ActivityLimits) { self.limits = limits }
+    }
+
+    /// A controller that touches nothing of the system.
+    static func controller(
+        assertions: HeldAssertions = HeldAssertions(), battery: Battery = Battery()
+    ) -> ActivityController {
+        ActivityController(
+            powerAssertions: assertions, lidSleep: IdleLid(), lockPolicy: ImmediatePolicy(),
+            screenLock: UnusedLock(), lockEvents: NoEvents(), auditLog: DiscardedAudit(), batteryMonitor: battery,
+            expiry: NeverExpires(), limitsStore: MemoryLimits())
+    }
+
     let assertions = HeldAssertions()
 
     private func model() -> AppModel {
-        AppModel(
-            controller: ActivityController(
-                powerAssertions: assertions, lidSleep: IdleLid(), lockPolicy: ImmediatePolicy(),
-                screenLock: UnusedLock(), lockEvents: NoEvents(), auditLog: DiscardedAudit()))
+        AppModel(controller: Self.controller(assertions: assertions))
     }
 
     @Test("switching it on and off acts on -d and -i only")

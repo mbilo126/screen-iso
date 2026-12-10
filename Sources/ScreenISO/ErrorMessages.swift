@@ -20,6 +20,7 @@ enum ErrorMessages {
         "power_assertion_release_failed": "Impossibile ripristinare lo stop",
         "screen_lock_not_immediate": "macOS non chiede la password subito dopo il blocco",
         "sudo_rule_missing": "La regola sudoers per pmset disablesleep non è attiva",
+        "power_source_unavailable": "Impossibile leggere lo stato della batteria",
         "lock_not_confirmed": "Il blocco dello schermo non è stato confermato",
         "lock_already_in_progress": "Un blocco dello schermo è già in corso",
         "file_write_failed": "Impossibile scrivere un file",
@@ -74,7 +75,7 @@ enum ErrorMessages {
             stderr
         case .lockSymbolUnavailable(let detail):
             "SACLockScreenImmediate, \(detail)"
-        case .screenSaverStoreUnrecognized(let detail):
+        case .screenSaverStoreUnrecognized(let detail), .powerSourceUnavailable(let detail):
             detail
         case .screenSaverLaunchFailed(let message):
             message

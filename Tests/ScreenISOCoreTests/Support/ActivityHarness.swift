@@ -12,6 +12,9 @@ final class ActivityHarness {
     let policy: FakeLockPolicy
     let screen = FakeScreenLock()
     let events: FakeLockEvents
+    let battery: FakeBattery
+    let expiry = FakeExpiry()
+    let limitsStore: FakeLimitsStore
     let clock: ManualClock
     let directory: TemporaryDirectory
     let auditLog: FileAuditLog
@@ -21,11 +24,15 @@ final class ActivityHarness {
         lid: FakeLidSleep = FakeLidSleep(),
         policy: FakeLockPolicy = FakeLockPolicy(),
         events: FakeLockEvents = FakeLockEvents(),
+        battery: FakeBattery = FakeBattery(),
+        limits: ActivityLimits = ActivityLimits(),
         sleep: (@Sendable (Duration) async throws -> Void)? = nil
     ) throws {
         self.lid = lid
         self.policy = policy
         self.events = events
+        self.battery = battery
+        limitsStore = FakeLimitsStore(limits)
         directory = try TemporaryDirectory()
         auditLog = FileAuditLog(url: directory.file("Logs/audit.jsonl"))
         let clock = ManualClock(ActivityHarness.startDate)
@@ -37,6 +44,9 @@ final class ActivityHarness {
             screenLock: screen,
             lockEvents: events,
             auditLog: auditLog,
+            batteryMonitor: battery,
+            expiry: expiry,
+            limitsStore: limitsStore,
             now: { clock.now() },
             sleep: sleep ?? { _ in clock.advance(by: 0.25) }
         )

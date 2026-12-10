@@ -23,6 +23,7 @@ struct ErrorMessagesTests {
         .powerAssertionReleaseFailed(kind: .preventDiskIdle, ioReturn: -1),
         .screenLockNotImmediate(.delay(seconds: 5)),
         .sudoRuleMissing,
+        .powerSourceUnavailable(detail: "IOPSCopyPowerSourcesInfo returned nothing"),
         .lockNotConfirmed(lockMode: .screenSaver),
         .lockAlreadyInProgress,
         .fileWriteFailed(path: "/tmp/a", message: "denied"),

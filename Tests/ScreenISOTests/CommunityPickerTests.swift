@@ -289,12 +289,7 @@ struct ClaudeSkillSetupTests {
     }
 
     static func model(_ setup: ClaudeSkillSetup) -> AppModel {
-        AppModel(
-            controller: ActivityController(
-                powerAssertions: AppModelAwakeTests.HeldAssertions(), lidSleep: AppModelAwakeTests.IdleLid(),
-                lockPolicy: AppModelAwakeTests.ImmediatePolicy(), screenLock: AppModelAwakeTests.UnusedLock(),
-                lockEvents: AppModelAwakeTests.NoEvents(), auditLog: AppModelAwakeTests.DiscardedAudit()),
-            claudeSkillSetup: setup)
+        AppModel(controller: AppModelAwakeTests.controller(), claudeSkillSetup: setup)
     }
 
     @Test("an app bundle without the skill fails with skill_resource_missing")

@@ -138,6 +138,106 @@ final class FakeLockEvents: ScreenLockEventObserving {
     }
 }
 
+@MainActor
+final class FakeBattery: BatteryMonitoring {
+    private(set) var state: BatteryState?
+    var readError: ScreenISOError?
+    var observeError: ScreenISOError?
+    private var handler: (@MainActor () async -> Void)?
+
+    var isObserving: Bool { handler != nil }
+
+    init(_ state: BatteryState? = nil) {
+        self.state = state
+    }
+
+    func currentState() throws -> BatteryState? {
+        if let readError {
+            throw readError
+        }
+        return state
+    }
+
+    func startObserving(_ handler: @escaping @MainActor () async -> Void) throws {
+        if let observeError {
+            throw observeError
+        }
+        self.handler = handler
+    }
+
+    func stopObserving() {
+        handler = nil
+    }
+
+    /// A change of charge or of power source, as IOKit reports it to whoever is observing.
+    func change(to state: BatteryState?) async {
+        self.state = state
+        await handler?()
+    }
+}
+
+@MainActor
+final class FakeExpiry: ExpiryScheduling {
+    private(set) var delays: [Duration] = []
+    private var action: (@MainActor () async -> Void)?
+
+    var isPending: Bool { action != nil }
+
+    func schedule(after delay: Duration, _ action: @escaping @MainActor () async -> Void) {
+        delays.append(delay)
+        self.action = action
+    }
+
+    func cancel() {
+        action = nil
+    }
+
+    /// The delay of the pending call has passed.
+    func fire() async {
+        let pending = action
+        action = nil
+        await pending?()
+    }
+}
+
+@MainActor
+final class FakeLimitsStore: ActivityLimitsStoring {
+    private(set) var limits: ActivityLimits
+
+    init(_ limits: ActivityLimits = ActivityLimits()) {
+        self.limits = limits
+    }
+
+    func load() -> ActivityLimits { limits }
+
+    func save(_ limits: ActivityLimits) {
+        self.limits = limits
+    }
+}
+
+final class FakePreferences: IntegerPreferences {
+    var values: [String: Int] = [:]
+
+    func integer(forKey defaultName: String) -> Int { values[defaultName] ?? 0 }
+
+    func set(_ value: Int, forKey defaultName: String) {
+        values[defaultName] = value
+    }
+
+    func removeObject(forKey defaultName: String) {
+        values[defaultName] = nil
+    }
+}
+
+@MainActor
+final class CallRecorder {
+    private(set) var calls: [String] = []
+
+    func record(_ call: String) {
+        calls.append(call)
+    }
+}
+
 struct FakeBiometry: BiometryChecking {
     var available: Bool
 
